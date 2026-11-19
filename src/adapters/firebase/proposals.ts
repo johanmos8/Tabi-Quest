@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  FieldPath,
   query,
   serverTimestamp,
   setDoc,
@@ -57,6 +58,19 @@ export function createFirestoreProposals(db: Firestore): ProposalRepository {
         ...fields,
         updatedAt: serverTimestamp(),
       });
+      return writeResult(undefined, write);
+    },
+
+    async vote(groupId, proposalId, uid, vote) {
+      if (vote !== 1 && vote !== 0 && vote !== -1) {
+        throw new DataError('invalid-argument', `Voto inválido: ${String(vote)}`);
+      }
+      // FieldPath y no el texto `votes.${uid}`: un id con caracteres raros nunca se lee como ruta.
+      const write = updateDoc(
+        doc(proposals(groupId), proposalId),
+        new FieldPath('votes', uid),
+        vote,
+      );
       return writeResult(undefined, write);
     },
 

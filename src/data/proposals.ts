@@ -38,6 +38,11 @@ export interface ProposalRepository {
   update(groupId: string, proposalId: string, draft: ProposalDraft): Promise<WriteResult<void>>;
   /** Borrado lógico: una edición offline que llegue después no la "resucita" (design §3.2). */
   softDelete(groupId: string, proposalId: string): Promise<WriteResult<void>>;
+  /**
+   * Vota o cambia el voto (T-022 · PLAN-03.1, 03.2). Escribe solo `votes.{uid}`, así dos personas que
+   * votan sin red al mismo tiempo nunca se pisan (design §5.2).
+   */
+  vote(groupId: string, proposalId: string, uid: string, vote: Vote): Promise<WriteResult<void>>;
 }
 
 const MANUAL: readonly ManualStatus[] = ['open', 'approved', 'discarded'];

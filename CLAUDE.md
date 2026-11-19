@@ -99,8 +99,13 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
   `firestore.rules` ya no niega todo: abre grupos, miembros, inviteCodes y propuestas (design §4.1).
   Tests de reglas con prueba de mutación; la integración usa las reglas reales con usuarios anónimos
   del emulador de Auth (`pnpm test:emulator` levanta firestore y auth).
+- T-015 (parcial: reglas de unirse y `GroupRepository.join`; falta `/join/:code`) y T-022 (parcial:
+  `ProposalRepository.vote`; faltan los botones). En los tests negativos de reglas, cambiar UNA sola cosa
+  respecto del caso válido: dos tests "pasaban" porque los rechazaba otra regla (lo destapó la mutación).
+- Ramas locales sin subir: `t-014-t-019-grupos-propuestas` y `t-015-t-022-unirse-votar` (encadenadas
+  sobre `chore/fundaciones-m1a`, que sí está en GitHub sin PR).
 - Pendiente de Johan: resto de T-001 (proyecto Firebase con ID `tabi-quest` o similar, `.firebaserc`,
   `.env.local`), ver `docs/setup.md`. El repo de GitHub ya existe.
-- Siguiente: T-015 reglas y repositorio de unirse con código (la parte de datos no depende del login),
-  T-022 votar (repositorio), T-029 decisiones (modelo y reglas). Las pantallas esperan T-006 → T-012.
+- Siguiente sin login: T-029 decisiones (modelo y reglas), T-025 feed de aprobaciones y `settledStatus`,
+  T-026 itinerario de ejemplo como propuestas (JSON + carga). Las pantallas esperan T-006 → T-012.
 - Meta M1a "wishlist votable": 20-dic-2026.

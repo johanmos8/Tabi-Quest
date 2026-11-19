@@ -1,11 +1,24 @@
-import { collection, doc, serverTimestamp, writeBatch, type Firestore } from 'firebase/firestore';
-import { buildNewGroup } from '@domain/groups';
-import { generateInviteCode } from '@domain/inviteCode';
+import {
+  collection,
+  doc,
+  getDoc,
+  increment,
+  serverTimestamp,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import {
+  buildJoinMember,
+  buildNewGroup,
+  INVALID_CODE_MESSAGE,
+  JOIN_REJECTED_MESSAGE,
+} from '@domain/groups';
+import { generateInviteCode, isValidInviteCode, normalizeInviteCode } from '@domain/inviteCode';
 import { DataError } from '@data/subscription';
 import { parseGroup, parseMember, type GroupRepository } from '@data/groups';
-import { ESTIMATE, subscribeDoc, subscribeQuery, writeResult } from './subscribe';
+import { ESTIMATE, subscribeDoc, subscribeQuery, toDataError, writeResult } from './subscribe';
 
-/** `GroupRepository` sobre Firestore (T-014). */
+/** `GroupRepository` sobre Firestore (T-014, T-015). */
 export function createFirestoreGroups(db: Firestore): GroupRepository {
   return {
     async create(input) {
@@ -24,6 +37,43 @@ export function createFirestoreGroups(db: Firestore): GroupRepository {
       batch.set(doc(db, 'inviteCodes', inviteCode), { groupId: groupRef.id });
 
       return writeResult({ groupId: groupRef.id, inviteCode }, batch.commit());
+    },
+
+    async join(rawCode, input) {
+      const code = normalizeInviteCode(rawCode);
+      if (!isValidInviteCode(code)) throw new DataError('not-found', INVALID_CODE_MESSAGE);
+      const member = buildJoinMember(input);
+      if (!member.ok) throw new DataError('invalid-argument', member.error);
+
+      const invite = await getDoc(doc(db, 'inviteCodes', code)).catch((error: unknown) => {
+        throw toDataError(error);
+      });
+      const groupId: unknown = invite.data()?.groupId;
+      if (!invite.exists() || typeof groupId !== 'string') {
+        throw new DataError('not-found', INVALID_CODE_MESSAGE);
+      }
+
+      const groupRef = doc(db, 'groups', groupId);
+      const memberRef = doc(groupRef, 'members', input.uid);
+
+      // Abrir el link dos veces no debe fallar: si ya eres miembro, no se escribe nada. Si no lo eres,
+      // las reglas niegan la lectura de tu propio documento, y eso también confirma que no lo eres.
+      const already = await getDoc(memberRef).then(
+        (snap) => snap.exists(),
+        () => false,
+      );
+      if (already) return writeResult({ groupId, alreadyMember: true }, Promise.resolve());
+
+      const batch = writeBatch(db);
+      batch.set(memberRef, { ...member.value, inviteCode: code, joinedAt: serverTimestamp() });
+      batch.update(groupRef, { memberCount: increment(1) });
+      const commit = batch.commit().catch((error: unknown) => {
+        const mapped = toDataError(error);
+        throw mapped.code === 'permission-denied'
+          ? new DataError('permission-denied', JOIN_REJECTED_MESSAGE, { cause: error })
+          : mapped;
+      });
+      return writeResult({ groupId, alreadyMember: false }, commit);
     },
 
     subscribe(groupId, callbacks) {

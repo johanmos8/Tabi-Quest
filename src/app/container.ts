@@ -44,6 +44,7 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
     },
     groups: {
       create: async (input) => (await repos()).groups.create(input),
+      join: async (code, input) => (await repos()).groups.join(code, input),
       subscribe: (groupId, callbacks) =>
         lazy<Group | null>((r) => (cb) => r.groups.subscribe(groupId, cb), callbacks),
       subscribeMembers: (groupId, callbacks) =>
@@ -58,6 +59,8 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
         (await repos()).proposals.update(groupId, proposalId, draft),
       softDelete: async (groupId, proposalId) =>
         (await repos()).proposals.softDelete(groupId, proposalId),
+      vote: async (groupId, proposalId, uid, vote) =>
+        (await repos()).proposals.vote(groupId, proposalId, uid, vote),
     },
   };
 }

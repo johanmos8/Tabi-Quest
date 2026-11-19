@@ -42,13 +42,25 @@ service cloud.firestore {
         && getAfter(invitePath(incoming().inviteCode)).data.groupId == gid;
 
       // El organizador edita nombre, ajustes y viaje. Regenerar el código (T-016) exige la nueva entrada
-      // en inviteCodes en el mismo batch. Unirse (memberCount) llega con T-015.
-      allow update: if isOwner(gid)
-        && onlyChanged(['name', 'settings', 'trip', 'inviteCode'])
-        && isText(incoming().name, 1, 40)
-        && (incoming().inviteCode == resource.data.inviteCode
-            || (isInviteCode(incoming().inviteCode)
-                && getAfter(invitePath(incoming().inviteCode)).data.groupId == gid));
+      // en inviteCodes en el mismo batch.
+      allow update: if (isOwner(gid)
+          && onlyChanged(['name', 'settings', 'trip', 'inviteCode'])
+          && isText(incoming().name, 1, 40)
+          && (incoming().inviteCode == resource.data.inviteCode
+              || (isInviteCode(incoming().inviteCode)
+                  && getAfter(invitePath(incoming().inviteCode)).data.groupId == gid)))
+        || isJoinCount();
+
+      // Unirse (T-015), lado del grupo: quien se une suma exactamente 1 a memberCount, y solo si en el
+      // mismo batch crea su miembro con el código vigente. Nadie más toca memberCount.
+      function isJoinCount() {
+        return signedIn()
+          && onlyChanged(['memberCount'])
+          && incoming().memberCount == resource.data.memberCount + 1
+          && !exists(memberPath(gid, me()))
+          && getAfter(memberPath(gid, me())).data.role == 'member'
+          && getAfter(memberPath(gid, me())).data.inviteCode == resource.data.inviteCode;
+      }
 
       function validMember(data, expectedRole) {
         return data.keys().hasOnly(['role', 'nickname', 'avatarId', 'status', 'joinedAt'])
@@ -59,14 +71,31 @@ service cloud.firestore {
           && data.joinedAt == request.time;
       }
 
+      // Unirse (T-015), lado del miembro: siempre como "member", presentando el código vigente, con el
+      // grupo por debajo de 12 (ACC-02.6) y el incremento de memberCount en el mismo batch.
+      function isJoin() {
+        return exists(groupPath(gid))
+          && incoming().keys().hasOnly(['role', 'nickname', 'avatarId', 'status', 'joinedAt', 'inviteCode'])
+          && incoming().role == 'member'
+          && isText(incoming().nickname, 2, 20)
+          && isText(incoming().avatarId, 1, 40)
+          && incoming().status == 'active'
+          && incoming().joinedAt == request.time
+          && incoming().inviteCode == get(groupPath(gid)).data.inviteCode
+          && get(groupPath(gid)).data.memberCount < 12
+          && getAfter(groupPath(gid)).data.memberCount == get(groupPath(gid)).data.memberCount + 1;
+      }
+
       match /members/{uid} {
         allow read: if member(gid);
-        // El creador se registra como organizador en el mismo batch que crea el grupo.
-        // Unirse con código como "member" llega con T-015.
-        allow create: if signedIn() && uid == me()
-          && !exists(groupPath(gid))
-          && getAfter(groupPath(gid)).data.ownerIds == [me()]
-          && validMember(incoming(), 'owner');
+        // El creador se registra como organizador en el mismo batch que crea el grupo; los demás entran
+        // con código. `create` solo aplica si el documento no existe: unirse dos veces no es posible.
+        allow create: if signedIn() && uid == me() && (
+             (!exists(groupPath(gid))
+              && getAfter(groupPath(gid)).data.ownerIds == [me()]
+              && validMember(incoming(), 'owner'))
+          || isJoin()
+        );
         allow update: if (isOwner(gid) && onlyChanged(['role', 'nickname', 'avatarId']))
           || (uid == me() && member(gid) && onlyChanged(['nickname', 'avatarId'])
               && isText(incoming().nickname, 2, 20) && isText(incoming().avatarId, 1, 40));

@@ -24,9 +24,25 @@ export interface CreateGroupInput {
   avatarId: string;
 }
 
+export interface JoinGroupInput {
+  uid: string;
+  nickname: string;
+  avatarId: string;
+}
+
 export interface GroupRepository {
   /** Crea grupo, organizador y código de invitación en un batch (T-014). Rechaza con `invalid-argument`. */
   create(input: CreateGroupInput): Promise<WriteResult<{ groupId: string; inviteCode: string }>>;
+  /**
+   * Une al usuario con un código (T-015): su miembro + `memberCount` + 1 en un batch. Necesita red para
+   * consultar el código. Si ya era miembro, no escribe nada (`alreadyMember: true`). Rechaza con
+   * `not-found` (código inválido o vencido) o `invalid-argument` (apodo); `committed` falla con
+   * `permission-denied` si el servidor la rechaza (código regenerado mientras tanto o grupo lleno).
+   */
+  join(
+    code: string,
+    input: JoinGroupInput,
+  ): Promise<WriteResult<{ groupId: string; alreadyMember: boolean }>>;
   /** Emite null si el grupo no existe; `permission-denied` si no eres miembro. */
   subscribe(groupId: string, callbacks: SubscribeCallbacks<Group | null>): Unsubscribe;
   subscribeMembers(groupId: string, callbacks: SubscribeCallbacks<Member[]>): Unsubscribe;

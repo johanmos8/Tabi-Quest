@@ -125,7 +125,7 @@ gantt
   ✅ Crear grupo → `groups/{gid}` (15 días, ciudades del Anexo A, JPY, mayoría = mitad + 1) + `members/{uid}` como owner + `inviteCodes/{code}` en un batch. 🧪 Reglas: el creador queda owner; un tercero no puede leer el grupo. **Avance:** dominio (`src/domain/groups.ts`), `GroupRepository` y reglas hechos y probados en el emulador; falta la pantalla, que espera el login (T-012).
 
 - [ ] **T-015** Unirse por link o código · ⏱ 4 · 📎 ACC-02.2–02.4, ACC-02.6 · ⛓ T-014
-  ✅ `/join/:code` funciona sin sesión (login y luego unión automática); ingreso manual de código; error genérico "Código inválido o vencido"; `memberCount` en el mismo batch. 🧪 Reglas negativas: código viejo, grupo con 12, rol `owner` autoasignado y `inviteCodes` listado → denegados. Incluye el camino de `update` del grupo para que quien se une incremente `memberCount` (design §4.1, pendiente).
+  ✅ `/join/:code` funciona sin sesión (login y luego unión automática); ingreso manual de código; error genérico "Código inválido o vencido"; `memberCount` en el mismo batch. 🧪 Reglas negativas: código viejo, grupo con 12, rol `owner` autoasignado y `inviteCodes` listado → denegados. **Avance:** reglas (camino de `update` para que quien se une incremente `memberCount`, design §4.1) y `GroupRepository.join` hechos y probados en el emulador; falta la pantalla `/join/:code`, que espera el login (T-012).
 
 - [ ] **T-016** Compartir y regenerar invitación · ⏱ 2 · 📎 ACC-02.1, ACC-02.5 · ⛓ T-015
   ✅ Web Share API con texto listo para WhatsApp; fallback "copiar link"; regenerar código invalida el anterior al instante. 🧪 Reglas: unirse con código regenerado falla; los miembros existentes conservan acceso.
@@ -148,7 +148,7 @@ gantt
   ✅ `deriveProposalStatus()`, `majority(memberCount, setting)`, `sortProposals()`, estado "Sin consenso". 🧪 Unit con tabla de casos (6 miembros: 4 Quiero + 0 Paso = Aprobada; 4 Paso = Descartada; todos votaron sin mayoría = Sin consenso; cambio de miembros no revierte el override manual). Cobertura 100 %.
 
 - [ ] **T-022** Votar · ⏱ 3 · 📎 PLAN-03.1–03.3, PLAN-03.5 · ⛓ T-019, T-021
-  ✅ Botones Quiero / Me da igual / Paso con avatares de quién votó; voto automático del autor; `update` solo de `votes.{uid}`. 🧪 Reglas: votar en la clave de otro falla. Integración: dos votos offline de usuarios distintos se combinan.
+  ✅ Botones Quiero / Me da igual / Paso con avatares de quién votó; voto automático del autor; `update` solo de `votes.{uid}`. 🧪 Reglas: votar en la clave de otro falla. Integración: dos votos offline de usuarios distintos se combinan. **Avance:** `ProposalRepository.vote` (escribe solo `votes.{uid}` con `FieldPath`), reglas y la integración de votos offline combinados hechos; faltan los botones, que esperan datos reales con login.
 
 - [ ] **T-023** Vista "Por votar" · ⏱ 3 · 📎 PLAN-03.4 · ⛓ T-022
   ✅ Una tarjeta por pantalla con las propuestas abiertas no votadas, botones grandes y gesto de deslizar opcional; contador "faltan N". 🧪 Componentes: tras votar pasa a la siguiente; estado vacío "¡Estás al día!".

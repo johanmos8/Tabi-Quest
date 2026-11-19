@@ -28,6 +28,7 @@ function fakeRepositories() {
     },
     groups: {
       create: vi.fn(() => written({ groupId: 'g1', inviteCode: 'K7MPQ2' })),
+      join: vi.fn(() => written({ groupId: 'g1', alreadyMember: false })),
       subscribe: vi.fn(emits(null)),
       subscribeMembers: vi.fn(emits([])),
     },
@@ -36,6 +37,7 @@ function fakeRepositories() {
       create: vi.fn(() => written({ id: 'p1' })),
       update: vi.fn(() => written(undefined)),
       softDelete: vi.fn(() => written(undefined)),
+      vote: vi.fn(() => written(undefined)),
     },
   } as unknown as Repositories;
   return { repos, unsubscribe };
@@ -84,6 +86,13 @@ describe('createAppContainer', () => {
     });
     await container.proposals.update('g1', 'p1', draft);
     await container.proposals.softDelete('g1', 'p1');
+    await container.proposals.vote('g1', 'p1', 'ana', -1);
+    const joinInput = { uid: 'beto', nickname: 'Beto', avatarId: 'a2' };
+    await expect(container.groups.join('K7MPQ2', joinInput)).resolves.toMatchObject({
+      value: { groupId: 'g1', alreadyMember: false },
+    });
+    expect(repos.proposals.vote).toHaveBeenCalledWith('g1', 'p1', 'ana', -1);
+    expect(repos.groups.join).toHaveBeenCalledWith('K7MPQ2', joinInput);
 
     const next = vi.fn();
     container.groups.subscribe('g1', { next });

@@ -66,6 +66,7 @@ function waitFor<T>(
 let ana: Player;
 let beto: Player;
 let groupId: string;
+let inviteCode: string;
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -91,6 +92,7 @@ describe('GroupRepository (T-014)', () => {
       avatarId: 'zorro-1',
     });
     groupId = result.value.groupId;
+    inviteCode = result.value.inviteCode;
     expect(result.value.inviteCode).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
     await result.committed;
 
@@ -130,20 +132,57 @@ describe('GroupRepository (T-014)', () => {
   });
 });
 
-describe('ProposalRepository (T-019)', () => {
-  beforeAll(async () => {
-    // Beto entra al grupo saltándose las reglas: "unirse con código" llega en T-015.
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.firestore().doc(`groups/${groupId}/members/${beto.uid}`).set({
-        role: 'member',
-        nickname: 'Beto',
-        avatarId: 'zorro-2',
-        status: 'active',
-        joinedAt: new Date(),
-      });
+describe('GroupRepository.join (T-015)', () => {
+  it('con el código entra como miembro y suma 1 a memberCount, contra las reglas reales', async () => {
+    // En minúsculas y con espacios: el código se normaliza antes de consultarlo.
+    const joined = await beto.repos.groups.join(` ${inviteCode.toLowerCase()} `, {
+      uid: beto.uid,
+      nickname: 'Beto',
+      avatarId: 'zorro-2',
     });
+    expect(joined.value).toEqual({ groupId, alreadyMember: false });
+    await joined.committed;
+
+    const group = await waitFor<Group | null>(
+      (cb) => beto.repos.groups.subscribe(groupId, cb),
+      (g) => g?.memberCount === 2,
+    );
+    expect(group?.memberCount).toBe(2);
+    const members = await waitFor<Member[]>(
+      (cb) => beto.repos.groups.subscribeMembers(groupId, cb),
+      (m) => m.length === 2,
+    );
+    expect(members.find((m) => m.uid === beto.uid)?.role).toBe('member');
   });
 
+  it('abrir el link otra vez no falla ni vuelve a sumar', async () => {
+    const again = await beto.repos.groups.join(inviteCode, {
+      uid: beto.uid,
+      nickname: 'Beto',
+      avatarId: 'zorro-2',
+    });
+    expect(again.value).toEqual({ groupId, alreadyMember: true });
+    await again.committed;
+  });
+
+  it.each([
+    ['un código que no existe', 'AAAAA2'],
+    ['un código mal formado', 'K7M'],
+    ['un código con caracteres ambiguos', 'K7MPQO'],
+  ])('con %s responde "Código inválido o vencido"', async (_name, code) => {
+    await expect(
+      beto.repos.groups.join(code, { uid: beto.uid, nickname: 'Beto', avatarId: 'z' }),
+    ).rejects.toMatchObject({ code: 'not-found', message: 'Código inválido o vencido.' });
+  });
+
+  it('un apodo inválido se rechaza antes de escribir', async () => {
+    await expect(
+      beto.repos.groups.join(inviteCode, { uid: beto.uid, nickname: 'B', avatarId: 'z' }),
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('ProposalRepository (T-019)', () => {
   it('un miembro crea, edita y borra (lógico) su propuesta; el grupo la ve en tiempo real', async () => {
     const created = await beto.repos.proposals.create(groupId, beto.uid, {
       title: ' Fushimi Inari al amanecer ',
@@ -223,5 +262,72 @@ describe('ProposalRepository (T-019)', () => {
       (cb) => beto.repos.proposals.subscribe(groupId, cb),
       (list) => list.some((p) => p.id === id),
     );
+  });
+});
+
+describe('ProposalRepository.vote (T-022)', () => {
+  it('dos votos sin red de personas distintas se combinan al reconectar (design §5.2)', async () => {
+    const created = await ana.repos.proposals.create(groupId, ana.uid, {
+      title: 'Kiyomizu-dera',
+      category: 'temple',
+      cityId: 'kyoto',
+    });
+    await created.committed;
+    const id = created.value.id;
+
+    // Los dos pierden la red y votan la misma propuesta "a la vez".
+    await disableNetwork(ana.services.db);
+    await disableNetwork(beto.services.db);
+    const anaVote = await ana.repos.proposals.vote(groupId, id, ana.uid, 0);
+    const betoVote = await beto.repos.proposals.vote(groupId, id, beto.uid, -1);
+    await enableNetwork(beto.services.db);
+    await enableNetwork(ana.services.db);
+    await Promise.all([anaVote.committed, betoVote.committed]);
+
+    const list = await waitFor<Proposal[]>(
+      (cb) => ana.repos.proposals.subscribe(groupId, cb),
+      (all) => {
+        const p = all.find((x) => x.id === id);
+        return p?.votes[beto.uid] === -1 && p.votes[ana.uid] === 0;
+      },
+    );
+    expect(list.find((p) => p.id === id)?.votes).toEqual({ [ana.uid]: 0, [beto.uid]: -1 });
+  });
+
+  it('cambiar el voto lo reemplaza, nunca acumula (PLAN-03.2)', async () => {
+    const created = await beto.repos.proposals.create(groupId, beto.uid, {
+      title: 'Nara: ciervos y Todai-ji',
+      category: 'nature',
+    });
+    await created.committed;
+    const id = created.value.id;
+    await (
+      await ana.repos.proposals.vote(groupId, id, ana.uid, 1)
+    ).committed;
+    await (
+      await ana.repos.proposals.vote(groupId, id, ana.uid, -1)
+    ).committed;
+
+    const list = await waitFor<Proposal[]>(
+      (cb) => beto.repos.proposals.subscribe(groupId, cb),
+      (all) => all.find((x) => x.id === id)?.votes[ana.uid] === -1,
+    );
+    expect(list.find((p) => p.id === id)?.votes).toEqual({ [beto.uid]: 1, [ana.uid]: -1 });
+  });
+
+  it('votar con la clave de otro lo rechazan las reglas', async () => {
+    const created = await ana.repos.proposals.create(groupId, ana.uid, {
+      title: 'Dotonbori de noche',
+      category: 'nightlife',
+    });
+    await created.committed;
+    const forged = await beto.repos.proposals.vote(groupId, created.value.id, ana.uid, -1);
+    await expect(forged.committed).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('un valor de voto inválido se rechaza antes de escribir', async () => {
+    await expect(
+      ana.repos.proposals.vote(groupId, 'x', ana.uid, 2 as unknown as 1),
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
   });
 });

@@ -140,6 +140,28 @@ export function buildNewGroup(
   };
 }
 
+/**
+ * ACC-02.4: el mismo mensaje para un código que no existe, que fue regenerado o mal escrito, para no
+ * revelar si un grupo existe.
+ */
+export const INVALID_CODE_MESSAGE = 'Código inválido o vencido.';
+/** El servidor rechazó la unión: el código cambió mientras tanto o el grupo llegó a 12 (ACC-02.6). */
+export const JOIN_REJECTED_MESSAGE =
+  'No pudimos unirte al grupo. Pide al organizador un código nuevo; puede que el grupo esté lleno.';
+
+/** Documento `members/{uid}` de quien se une con código (T-015): siempre como miembro, nunca organizador. */
+export function buildJoinMember(input: {
+  nickname: string;
+  avatarId: string;
+}): Validation<NewMemberDoc> {
+  const nickname = validateNickname(input.nickname);
+  if (!nickname.ok) return nickname;
+  return {
+    ok: true,
+    value: { role: 'member', nickname: nickname.value, avatarId: input.avatarId, status: 'active' },
+  };
+}
+
 function collapseSpaces(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ');
 }

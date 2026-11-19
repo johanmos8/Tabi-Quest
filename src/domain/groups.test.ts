@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildJoinMember,
   buildNewGroup,
   CITIES,
   CITY_TBD,
   cityLabel,
   DEFAULT_TRIP_DAYS,
+  INVALID_CODE_MESSAGE,
+  JOIN_REJECTED_MESSAGE,
   validateGroupName,
   validateNickname,
 } from './groups';
@@ -102,5 +105,26 @@ describe('ciudades', () => {
     ]);
     expect(cityLabel(CITY_TBD)).toBe('Por definir');
     expect(cityLabel('kamakura')).toBe('kamakura'); // ciudad agregada por el grupo
+  });
+});
+
+describe('buildJoinMember (T-015)', () => {
+  it('siempre une como miembro, nunca como organizador', () => {
+    expect(buildJoinMember({ nickname: '  Beto ', avatarId: 'zorro-2' })).toEqual({
+      ok: true,
+      value: { role: 'member', nickname: 'Beto', avatarId: 'zorro-2', status: 'active' },
+    });
+  });
+
+  it('valida el apodo', () => {
+    expect(buildJoinMember({ nickname: 'B', avatarId: 'z' })).toEqual({
+      ok: false,
+      error: 'Usa al menos 2 caracteres.',
+    });
+  });
+
+  it('los mensajes de error no revelan si el grupo existe (ACC-02.4)', () => {
+    expect(INVALID_CODE_MESSAGE).toBe('Código inválido o vencido.');
+    expect(JOIN_REJECTED_MESSAGE).toMatch(/código nuevo/);
   });
 });
