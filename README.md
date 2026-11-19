@@ -62,15 +62,17 @@ Detalle en `specs/design.md`.
 
 ## Estado
 
-| Tarea                                         | Estado                                           |
-| --------------------------------------------- | ------------------------------------------------ |
-| T-001 Cuentas y proyectos                     | ⏳ Repo creado; falta Firebase (`docs/setup.md`) |
-| T-002 Estructura · T-005 PWA base             | ✅                                               |
-| T-003 CI base                                 | ✅ `.github/workflows/ci.yml`                    |
-| T-004 Hosting y previews                      | ⚙️ `docs/workflows/deploy.yml`; faltan secretos  |
-| T-006 Spike de login en iPhone                | ⏳ Necesita un iPhone real                       |
-| T-007 Adaptador Firebase · T-008 Emulador     | ✅                                               |
-| T-009 Tokens y componentes · T-010 Navegación | ✅ (falta probar en teléfono real)               |
-| T-011 · T-017 · T-021 Dominio de M1           | ✅                                               |
-| T-034 Guía de instalación                     | ✅ adelantada                                    |
-| T-041 · T-055 · T-058 Dominio de M2           | ✅ adelantadas                                   |
+| Tarea                                         | Estado                                              |
+| --------------------------------------------- | --------------------------------------------------- |
+| T-001 Cuentas y proyectos                     | ⏳ Repo creado; falta Firebase (`docs/setup.md`)    |
+| T-002 Estructura · T-005 PWA base             | ✅                                                  |
+| T-003 CI base                                 | ✅ `.github/workflows/ci.yml`                       |
+| T-004 Hosting y previews                      | ⚙️ `docs/workflows/deploy.yml`; faltan secretos     |
+| T-006 Spike de login en iPhone                | ⏳ Necesita un iPhone real                          |
+| T-007 Adaptador Firebase · T-008 Emulador     | ✅                                                  |
+| T-009 Tokens y componentes · T-010 Navegación | ✅ (falta probar en teléfono real)                  |
+| T-011 · T-017 · T-021 Dominio de M1           | ✅                                                  |
+| T-014 Crear grupo                             | ⚙️ Datos y reglas listos; falta la pantalla (login) |
+| T-019 Propuestas: repositorio y reglas        | ✅                                                  |
+| T-034 Guía de instalación                     | ✅ adelantada                                       |
+| T-041 · T-055 · T-058 Dominio de M2           | ✅ adelantadas                                      |

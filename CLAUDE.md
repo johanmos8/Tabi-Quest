@@ -94,9 +94,13 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
   standalone; botón nativo con `beforeinstallprompt`; "Ahora no" la oculta 14 días). Está en la portada e Inicio.
 - Dominio de M2 adelantado: T-041 orden fraccional (`src/domain/order.ts`), T-055 traslados
   (`src/domain/travel.ts`), T-058 presupuesto (`src/domain/budget.ts`); dominio al 100 % de cobertura.
+- T-014 (parcial: dominio `src/domain/groups.ts`, `GroupRepository`, reglas de crear grupo; falta la pantalla,
+  que espera el login) y T-019 (`src/domain/proposalDraft.ts`, `ProposalRepository`, reglas de propuestas).
+  `firestore.rules` ya no niega todo: abre grupos, miembros, inviteCodes y propuestas (design §4.1).
+  Tests de reglas con prueba de mutación; la integración usa las reglas reales con usuarios anónimos
+  del emulador de Auth (`pnpm test:emulator` levanta firestore y auth).
 - Pendiente de Johan: resto de T-001 (proyecto Firebase con ID `tabi-quest` o similar, `.firebaserc`,
   `.env.local`), ver `docs/setup.md`. El repo de GitHub ya existe.
-- Siguiente: T-006 spike de login en iPhone → T-012 login → T-014 crear grupo → T-019 propuestas.
-  Sin cuentas ni iPhone queda poco que no dependa de UI con datos reales: T-170 (XP de preparación) necesita
-  el modelo de decisiones (T-029), que depende de T-019.
+- Siguiente: T-015 reglas y repositorio de unirse con código (la parte de datos no depende del login),
+  T-022 votar (repositorio), T-029 decisiones (modelo y reglas). Las pantallas esperan T-006 → T-012.
 - Meta M1a "wishlist votable": 20-dic-2026.

@@ -1,11 +1,157 @@
 rules_version = '2';
 
-// T-008: base que niega todo. Cada tarea abre solo lo que necesita, con su test de reglas
-// positivo y negativo (design §4.1, §11). Ningún dato del grupo es legible fuera del grupo (NFR-07).
+// Reglas de Firestore (design §4.1). Todo lo que no se abre aquí queda negado. Cada camino tiene tests
+// positivos y negativos en tests/rules (design §11). Ningún dato del grupo es legible fuera del grupo (NFR-07).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function groupPath(gid) { return /databases/$(database)/documents/groups/$(gid); }
+    function memberPath(gid, uid) { return /databases/$(database)/documents/groups/$(gid)/members/$(uid); }
+    function invitePath(code) { return /databases/$(database)/documents/inviteCodes/$(code); }
+
+    function member(gid) { return signedIn() && exists(memberPath(gid, me())); }
+    function role(gid) { return get(memberPath(gid, me())).data.role; }
+    function canWrite(gid) { return member(gid) && role(gid) in ['owner', 'member']; }
+    function isOwner(gid) { return member(gid) && role(gid) == 'owner'; }
+
+    function incoming() { return request.resource.data; }
+    function onlyChanged(keys) { return incoming().diff(resource.data).affectedKeys().hasOnly(keys); }
+    function isText(value, min, max) { return value is string && value.size() >= min && value.size() <= max; }
+    function isTextOrNull(value, max) { return value == null || isText(value, 1, max); }
+    // Mismo alfabeto que src/domain/inviteCode.ts: sin 0, O, 1, I ni L.
+    function isInviteCode(code) { return code is string && code.matches('^[2-9A-HJKMNP-Z]{6}$'); }
+
+    // ---------------------------------------------------------------- grupos (T-014)
+    match /groups/{gid} {
+      allow read: if member(gid);
+
+      // Crear grupo: en el mismo batch se crean el organizador y la entrada de inviteCodes.
+      allow create: if signedIn()
+        && incoming().keys().hasOnly(['name', 'inviteCode', 'memberCount', 'ownerIds', 'settings', 'trip', 'createdAt'])
+        && isText(incoming().name, 1, 40)
+        && isInviteCode(incoming().inviteCode)
+        && incoming().memberCount == 1
+        && incoming().ownerIds == [me()]
+        && incoming().settings is map
+        && incoming().trip is map
+        && incoming().createdAt == request.time
+        && getAfter(memberPath(gid, me())).data.role == 'owner'
+        && getAfter(invitePath(incoming().inviteCode)).data.groupId == gid;
+
+      // El organizador edita nombre, ajustes y viaje. Regenerar el código (T-016) exige la nueva entrada
+      // en inviteCodes en el mismo batch. Unirse (memberCount) llega con T-015.
+      allow update: if isOwner(gid)
+        && onlyChanged(['name', 'settings', 'trip', 'inviteCode'])
+        && isText(incoming().name, 1, 40)
+        && (incoming().inviteCode == resource.data.inviteCode
+            || (isInviteCode(incoming().inviteCode)
+                && getAfter(invitePath(incoming().inviteCode)).data.groupId == gid));
+
+      function validMember(data, expectedRole) {
+        return data.keys().hasOnly(['role', 'nickname', 'avatarId', 'status', 'joinedAt'])
+          && data.role == expectedRole
+          && isText(data.nickname, 2, 20)
+          && isText(data.avatarId, 1, 40)
+          && data.status == 'active'
+          && data.joinedAt == request.time;
+      }
+
+      match /members/{uid} {
+        allow read: if member(gid);
+        // El creador se registra como organizador en el mismo batch que crea el grupo.
+        // Unirse con código como "member" llega con T-015.
+        allow create: if signedIn() && uid == me()
+          && !exists(groupPath(gid))
+          && getAfter(groupPath(gid)).data.ownerIds == [me()]
+          && validMember(incoming(), 'owner');
+        allow update: if (isOwner(gid) && onlyChanged(['role', 'nickname', 'avatarId']))
+          || (uid == me() && member(gid) && onlyChanged(['nickname', 'avatarId'])
+              && isText(incoming().nickname, 2, 20) && isText(incoming().avatarId, 1, 40));
+      }
+
+      // -------------------------------------------------------------- propuestas (T-019)
+      function categories() {
+        return ['place', 'temple', 'food', 'anime', 'nature', 'nightlife', 'shopping', 'experience', 'lodging', 'other'];
+      }
+      function editableFields() {
+        return ['title', 'category', 'cityId', 'costJpy', 'link', 'note', 'updatedAt', 'deletedAt'];
+      }
+      // Mismos límites que src/domain/proposalDraft.ts.
+      function validProposalFields(data) {
+        return isText(data.title, 1, 120)
+          && data.category in categories()
+          && isText(data.cityId, 1, 40)
+          && (data.costJpy == null || (data.costJpy is int && data.costJpy >= 0 && data.costJpy <= 100000000))
+          && (data.link == null || (isText(data.link, 1, 500) && data.link.matches('^https?://.+')))
+          && isTextOrNull(data.note, 1000)
+          && (data.deletedAt == null || data.deletedAt is timestamp);
+      }
+      function validNewProposal(data) {
+        return data.keys().hasAll(['authorId', 'title', 'category', 'cityId', 'costJpy', 'link', 'note', 'votes',
+                                   'manualStatus', 'settledStatus', 'source', 'createdAt', 'updatedAt', 'deletedAt'])
+          && data.keys().hasOnly(['authorId', 'title', 'category', 'cityId', 'costJpy', 'link', 'note', 'votes',
+                                  'manualStatus', 'settledStatus', 'source', 'createdAt', 'updatedAt', 'deletedAt'])
+          && data.authorId == me()
+          && validProposalFields(data)
+          // PLAN-03.5: nace con el voto "Quiero" del autor, y solo ese.
+          && data.votes is map && data.votes.keys().hasOnly([me()]) && data.votes[me()] == 1
+          && data.manualStatus == null
+          && data.settledStatus == null
+          && data.deletedAt == null
+          && data.createdAt == request.time
+          && data.updatedAt == request.time
+          && (data.source == 'user' || (data.source == 'seed' && isOwner(gid)));
+      }
+      // Votar: solo tu propia clave dentro de votes (design §5.2), con un valor válido.
+      function isOwnVote() {
+        return onlyChanged(['votes'])
+          && incoming().votes.diff(resource.data.votes).affectedKeys().hasOnly([me()])
+          && incoming().votes[me()] in [-1, 0, 1];
+      }
+      // PLAN-04.6: cualquier miembro asienta el resultado una sola vez (design §3.2). Las reglas no pueden
+      // derivar el estado; entre amigos se confía en la derivación del cliente y el organizador corrige con
+      // manualStatus.
+      function isSettle() {
+        return onlyChanged(['settledStatus'])
+          && resource.data.settledStatus == null
+          && incoming().settledStatus in ['approved', 'discarded'];
+      }
+      function isEdit(extraKeys) {
+        return onlyChanged(editableFields().concat(extraKeys))
+          && incoming().updatedAt == request.time
+          && validProposalFields(incoming());
+      }
+
+      match /proposals/{pid} {
+        allow read: if member(gid);
+        allow create: if canWrite(gid) && validNewProposal(incoming());
+        allow update: if canWrite(gid) && (
+             isOwnVote()
+          || isSettle()
+          || (resource.data.authorId == me() && isEdit([]))
+          || (isOwner(gid) && isEdit(['manualStatus'])
+              && (incoming().manualStatus == null || incoming().manualStatus in ['open', 'approved', 'discarded']))
+        );
+        // Solo borrado lógico (deletedAt): una edición offline tardía no la "resucita".
+        allow delete: if false;
+      }
     }
+
+    // ---------------------------------------------------------------- códigos de invitación
+    match /inviteCodes/{code} {
+      // Se consulta por código exacto; nunca se listan (no se pueden adivinar grupos).
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && isInviteCode(code)
+        && incoming().keys().hasOnly(['groupId'])
+        && me() in getAfter(groupPath(incoming().groupId)).data.ownerIds
+        && getAfter(groupPath(incoming().groupId)).data.inviteCode == code;
+    }
+
+    // Todo lo demás (users, meta, días, reservas…) sigue negado hasta su tarea.
   }
 }

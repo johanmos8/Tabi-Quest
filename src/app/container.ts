@@ -1,4 +1,14 @@
-import { lazySubscribe, type Repositories } from '@data/index';
+import type { Rates } from '@domain/money';
+import {
+  lazySubscribe,
+  type Group,
+  type Member,
+  type Proposal,
+  type Repositories,
+  type SubscribeCallbacks,
+  type SubscribeFn,
+  type Unsubscribe,
+} from '@data/index';
 
 /**
  * Contenedor de dependencias (T-007 · design §0: "Hilt → AppContainer"). La UI solo ve `Repositories`
@@ -14,16 +24,40 @@ const loadFirebase: RepositoriesLoader = () =>
 
 /**
  * Crea el contenedor. Cada método delega en la implementación real cuando termina de cargar;
- * la carga ocurre una sola vez y la comparten todos los repositorios.
+ * la carga ocurre una sola vez y la comparten todos los repositorios. Las suscripciones devuelven
+ * `Unsubscribe` de inmediato; las escrituras esperan la carga y luego quedan en la caché local.
  */
 export function createAppContainer(load: RepositoriesLoader = loadFirebase): AppContainer {
   let loaded: Promise<Repositories> | null = null;
   const repos = () => (loaded ??= load());
 
+  function lazy<T>(
+    pick: (r: Repositories) => SubscribeFn<T>,
+    callbacks: SubscribeCallbacks<T>,
+  ): Unsubscribe {
+    return lazySubscribe(() => repos().then(pick), callbacks);
+  }
+
   return {
     rates: {
-      subscribe: (callbacks) =>
-        lazySubscribe(() => repos().then((r) => r.rates.subscribe.bind(r.rates)), callbacks),
+      subscribe: (callbacks) => lazy<Rates | null>((r) => (cb) => r.rates.subscribe(cb), callbacks),
+    },
+    groups: {
+      create: async (input) => (await repos()).groups.create(input),
+      subscribe: (groupId, callbacks) =>
+        lazy<Group | null>((r) => (cb) => r.groups.subscribe(groupId, cb), callbacks),
+      subscribeMembers: (groupId, callbacks) =>
+        lazy<Member[]>((r) => (cb) => r.groups.subscribeMembers(groupId, cb), callbacks),
+    },
+    proposals: {
+      subscribe: (groupId, callbacks) =>
+        lazy<Proposal[]>((r) => (cb) => r.proposals.subscribe(groupId, cb), callbacks),
+      create: async (groupId, authorId, draft) =>
+        (await repos()).proposals.create(groupId, authorId, draft),
+      update: async (groupId, proposalId, draft) =>
+        (await repos()).proposals.update(groupId, proposalId, draft),
+      softDelete: async (groupId, proposalId) =>
+        (await repos()).proposals.softDelete(groupId, proposalId),
     },
   };
 }

@@ -122,10 +122,10 @@ gantt
   ✅ Apodo de 2–20 caracteres; 12 avatares SVG **originales** (formas geométricas y colores de la app) registrados en `docs/licenses.md`; guardado en `users/{uid}`. 🧪 Unit de validación; test de reglas: solo el propio usuario escribe su documento.
 
 - [ ] **T-014** Crear grupo y viaje · ⏱ 3 · 📎 ACC-01, S1, S2 · ⛓ T-011, T-012
-  ✅ Crear grupo → `groups/{gid}` (15 días, ciudades del Anexo A, JPY, mayoría = mitad + 1) + `members/{uid}` como owner + `inviteCodes/{code}` en un batch. 🧪 Reglas: el creador queda owner; un tercero no puede leer el grupo.
+  ✅ Crear grupo → `groups/{gid}` (15 días, ciudades del Anexo A, JPY, mayoría = mitad + 1) + `members/{uid}` como owner + `inviteCodes/{code}` en un batch. 🧪 Reglas: el creador queda owner; un tercero no puede leer el grupo. **Avance:** dominio (`src/domain/groups.ts`), `GroupRepository` y reglas hechos y probados en el emulador; falta la pantalla, que espera el login (T-012).
 
 - [ ] **T-015** Unirse por link o código · ⏱ 4 · 📎 ACC-02.2–02.4, ACC-02.6 · ⛓ T-014
-  ✅ `/join/:code` funciona sin sesión (login y luego unión automática); ingreso manual de código; error genérico "Código inválido o vencido"; `memberCount` en el mismo batch. 🧪 Reglas negativas: código viejo, grupo con 12, rol `owner` autoasignado y `inviteCodes` listado → denegados.
+  ✅ `/join/:code` funciona sin sesión (login y luego unión automática); ingreso manual de código; error genérico "Código inválido o vencido"; `memberCount` en el mismo batch. 🧪 Reglas negativas: código viejo, grupo con 12, rol `owner` autoasignado y `inviteCodes` listado → denegados. Incluye el camino de `update` del grupo para que quien se une incremente `memberCount` (design §4.1, pendiente).
 
 - [ ] **T-016** Compartir y regenerar invitación · ⏱ 2 · 📎 ACC-02.1, ACC-02.5 · ⛓ T-015
   ✅ Web Share API con texto listo para WhatsApp; fallback "copiar link"; regenerar código invalida el anterior al instante. 🧪 Reglas: unirse con código regenerado falla; los miembros existentes conservan acceso.

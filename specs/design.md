@@ -503,7 +503,13 @@ match /inviteCodes/{code} { allow get: if signedIn(); allow list: if false; }
 match /users/{uid}/{document=**} { allow read, write: if request.auth.uid == uid; }
 ```
 
-> La versión completa vive en `firestore.rules` y cada regla tiene tests en el emulador (§9). Las reglas por entidad (reservas, días, actividades…) siguen el mismo patrón `canWrite` + validación de tipos.
+> La versión completa vive en `firestore.rules` y cada regla tiene tests en el emulador (§11). Las reglas por entidad (reservas, días, actividades…) siguen el mismo patrón `canWrite` + validación de tipos.
+>
+> **Implementado (v0.2, T-014 y T-019)** y probado con 71 tests de emulador, más pruebas de mutación sobre autoría, votos y `settledStatus`. Diferencias con el núcleo de arriba:
+> - **Crear grupo:** `create` de `groups/{gid}` exige en el mismo batch el miembro `owner` y la entrada de `inviteCodes` (`getAfter`); el miembro `owner` solo se crea si el grupo aún no existe. Valida tipos, tamaños, formato del código y `createdAt == request.time`.
+> - **Propuestas:** validan campos con los mismos límites que `src/domain/proposalDraft.ts`; nacen con el voto del autor y nada más; las ediciones exigen `updatedAt == request.time`; `settledStatus` se escribe una sola vez; `delete` siempre negado (borrado lógico).
+> - **Pendiente para T-015:** la regla de unión de arriba pide `memberCount < 12`, pero quien se une también debe incrementar `memberCount` en el mismo batch y el `update` del grupo solo lo permite al organizador. T-015 agrega un camino de `update` para el que se une (solo `memberCount` + 1, validado con `getAfter` de su miembro nuevo).
+> - **Límite conocido:** las reglas no pueden derivar el estado de una propuesta, así que confían en que el cliente escriba `settledStatus` bien; entre amigos es aceptable y el organizador corrige con `manualStatus`.
 
 **Excepción a "votar a nombre de otros":** marcar "lo hicimos todos" (GAME-03.3) crea las `completions` de otros jugadores. Se permite si el documento lleva `markedBy == auth.uid` y el jugador destino puede deshacerlo en 24 h.
 

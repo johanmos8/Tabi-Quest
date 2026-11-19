@@ -5,7 +5,8 @@
 
 export type Unsubscribe = () => void;
 
-export type DataErrorCode = 'permission-denied' | 'unavailable' | 'not-found' | 'unknown';
+export type DataErrorCode =
+  'permission-denied' | 'unavailable' | 'not-found' | 'invalid-argument' | 'unknown';
 
 /** Error de datos sin tipos del proveedor: la UI decide qué mostrar según `code`. */
 export class DataError extends Error {
@@ -55,4 +56,22 @@ export function lazySubscribe<T>(
     inner?.();
     inner = null;
   };
+}
+
+/**
+ * Resultado de una escritura offline-first: `value` está disponible apenas la escritura queda en la caché
+ * local (funciona sin red); `committed` se resuelve cuando el servidor la confirma (o falla si la rechaza).
+ */
+export interface WriteResult<T> {
+  value: T;
+  committed: Promise<void>;
+}
+
+/** Convierte un Timestamp de Firestore (o cualquier objeto con `toMillis`) en milisegundos; si no, null. */
+export function toMillis(value: unknown): number | null {
+  if (typeof value === 'object' && value !== null && 'toMillis' in value) {
+    const ms = (value as { toMillis: () => unknown }).toMillis();
+    return typeof ms === 'number' && Number.isFinite(ms) ? ms : null;
+  }
+  return null;
 }

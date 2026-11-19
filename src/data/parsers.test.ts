@@ -1,0 +1,168 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { parseGroup, parseMember } from './groups';
+import { parseProposal } from './proposals';
+import { toMillis } from './subscription';
+
+/** T-014 / T-019: la app nunca confía en la forma de lo que llega de la base de datos. */
+const ts = (ms: number) => ({ toMillis: () => ms });
+
+describe('toMillis', () => {
+  it('convierte Timestamps y descarta lo demás', () => {
+    expect(toMillis(ts(1_700_000_000_000))).toBe(1_700_000_000_000);
+    expect(toMillis(null)).toBeNull();
+    expect(toMillis('2026-11-19')).toBeNull();
+    expect(toMillis({ toMillis: () => Number.NaN })).toBeNull();
+  });
+});
+
+describe('parseGroup', () => {
+  const valid = {
+    name: 'Japón 2027',
+    inviteCode: 'K7MPQ2',
+    memberCount: 6,
+    ownerIds: ['ana', 42],
+    settings: { majority: 3, guestsEnabled: true },
+    trip: {
+      durationDays: 14,
+      cityIds: ['tokyo', null, 'kyoto'],
+      startDate: '2027-11-08',
+      planningRate: { jpyToCop: 27, jpyToUsd: 'x' },
+    },
+    createdAt: ts(1),
+  };
+
+  it('lee un grupo completo y limpia valores inválidos dentro de listas', () => {
+    expect(parseGroup('g1', valid)).toEqual({
+      id: 'g1',
+      name: 'Japón 2027',
+      inviteCode: 'K7MPQ2',
+      memberCount: 6,
+      ownerIds: ['ana'],
+      settings: { majority: 3, guestsEnabled: true },
+      trip: {
+        durationDays: 14,
+        cityIds: ['tokyo', 'kyoto'],
+        startDate: '2027-11-08',
+        currency: 'JPY',
+        planningRate: { jpyToCop: 27 },
+      },
+      createdAt: 1,
+    });
+  });
+
+  it('usa valores por defecto donde puede', () => {
+    const g = parseGroup('g1', { ...valid, settings: undefined, trip: {}, createdAt: null });
+    expect(g).toMatchObject({
+      settings: { majority: null, guestsEnabled: false },
+      trip: { durationDays: 15, cityIds: [], startDate: null, planningRate: null },
+      createdAt: null,
+    });
+  });
+
+  it.each([
+    ['null', null],
+    ['un arreglo', []],
+    ['sin nombre', { ...valid, name: 3 }],
+    ['sin código', { ...valid, inviteCode: undefined }],
+    ['sin memberCount', { ...valid, memberCount: '6' }],
+    ['sin ownerIds', { ...valid, ownerIds: 'ana' }],
+    ['sin viaje', { ...valid, trip: null }],
+  ])('rechaza %s', (_name, data) => {
+    expect(parseGroup('g1', data)).toBeNull();
+  });
+});
+
+describe('parseMember', () => {
+  it('lee un miembro', () => {
+    expect(
+      parseMember('ana', { role: 'owner', nickname: 'Ana', avatarId: 'z1', joinedAt: ts(5) }),
+    ).toEqual({
+      uid: 'ana',
+      role: 'owner',
+      nickname: 'Ana',
+      avatarId: 'z1',
+      status: 'active',
+      joinedAt: 5,
+    });
+    expect(parseMember('b', { role: 'guest', nickname: 'B' })?.avatarId).toBe('');
+  });
+
+  it('rechaza roles desconocidos o sin apodo', () => {
+    expect(parseMember('x', { role: 'admin', nickname: 'X' })).toBeNull();
+    expect(parseMember('x', { role: 'member' })).toBeNull();
+    expect(parseMember('x', 'basura')).toBeNull();
+  });
+});
+
+describe('parseProposal', () => {
+  const valid = {
+    authorId: 'beto',
+    title: 'Fushimi Inari',
+    category: 'temple',
+    cityId: 'kyoto',
+    costJpy: 0,
+    link: 'https://maps.app.goo.gl/x',
+    note: 'Temprano',
+    votes: { beto: 1, eva: -1, ana: 0, hacker: 5, raro: '1' },
+    manualStatus: 'approved',
+    settledStatus: 'discarded',
+    source: 'seed',
+    createdAt: ts(10),
+    updatedAt: ts(20),
+    deletedAt: null,
+  };
+
+  it('lee una propuesta y descarta votos inválidos uno por uno', () => {
+    expect(parseProposal('p1', valid)).toEqual({
+      id: 'p1',
+      authorId: 'beto',
+      title: 'Fushimi Inari',
+      category: 'temple',
+      cityId: 'kyoto',
+      costJpy: 0,
+      link: 'https://maps.app.goo.gl/x',
+      note: 'Temprano',
+      votes: { beto: 1, eva: -1, ana: 0 },
+      manualStatus: 'approved',
+      settledStatus: 'discarded',
+      source: 'seed',
+      createdAt: 10,
+      updatedAt: 20,
+      deletedAt: null,
+    });
+  });
+
+  it('normaliza campos opcionales o inválidos', () => {
+    const p = parseProposal('p1', {
+      ...valid,
+      cityId: undefined,
+      costJpy: 1.5,
+      link: 3,
+      note: null,
+      votes: null,
+      manualStatus: 'quizás',
+      settledStatus: 'open',
+      source: 'otra',
+    });
+    expect(p).toMatchObject({
+      cityId: 'tbd',
+      costJpy: null,
+      link: null,
+      note: null,
+      votes: {},
+      manualStatus: null,
+      settledStatus: null,
+      source: 'user',
+    });
+  });
+
+  it.each([
+    ['null', null],
+    ['sin autor', { ...valid, authorId: undefined }],
+    ['sin título', { ...valid, title: null }],
+    ['con categoría desconocida', { ...valid, category: 'karaoke' }],
+  ])('rechaza %s', (_name, data) => {
+    expect(parseProposal('p1', data)).toBeNull();
+  });
+});

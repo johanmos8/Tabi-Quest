@@ -1,15 +1,24 @@
-import { onSnapshot, type DocumentReference, type DocumentSnapshot } from 'firebase/firestore';
+import {
+  onSnapshot,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Query,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import {
   DataError,
   type DataErrorCode,
   type SubscribeCallbacks,
   type Unsubscribe,
+  type WriteResult,
 } from '@data/subscription';
 
 const KNOWN_CODES: ReadonlySet<DataErrorCode> = new Set([
   'permission-denied',
   'unavailable',
   'not-found',
+  'invalid-argument',
 ]);
 
 /**
@@ -44,3 +53,35 @@ export function subscribeDoc<T>(
     (error) => callbacks.error?.(toDataError(error)),
   );
 }
+
+/**
+ * Suscribe a una consulta y entrega la lista convertida; `map` devuelve null para descartar documentos
+ * mal formados en vez de romper la pantalla.
+ */
+export function subscribeQuery<T>(
+  query: Query<DocumentData>,
+  map: (snapshot: QueryDocumentSnapshot) => T | null,
+  callbacks: SubscribeCallbacks<T[]>,
+): Unsubscribe {
+  return onSnapshot(
+    query,
+    (snapshot) => callbacks.next(snapshot.docs.map(map).filter((item): item is T => item !== null)),
+    (error) => callbacks.error?.(toDataError(error)),
+  );
+}
+
+/**
+ * Envuelve la promesa de confirmación del servidor: traduce el error a `DataError` y la marca como
+ * manejada, para que una escritura que nadie espera no genere "unhandled rejection". Quien sí la espera
+ * recibe el rechazo igual.
+ */
+export function writeResult<T>(value: T, commit: Promise<void>): WriteResult<T> {
+  const committed = commit.catch((error: unknown) => {
+    throw toDataError(error);
+  });
+  committed.catch(() => {});
+  return { value, committed };
+}
+
+/** Lo que el servidor guardó, con las marcas de tiempo pendientes estimadas mientras no hay red. */
+export const ESTIMATE = { serverTimestamps: 'estimate' } as const;

@@ -145,7 +145,7 @@ Convenciones:
 **REQ-ACC-01 · Crear el grupo** — M · M1
 *Como organizador, quiero crear el grupo del viaje para empezar a invitar amigos.*
 1. WHEN un usuario autenticado crea un grupo con nombre, THE SYSTEM SHALL crear el grupo, asignarle el rol Organizador y generar un código de invitación de 6 caracteres alfanuméricos sin caracteres ambiguos (0/O, 1/I/L).
-2. WHEN se crea el grupo, THE SYSTEM SHALL crear un Viaje con moneda base JPY, duración por defecto de 14 días [S2] y la lista de ciudades candidatas de [S3].
+2. WHEN se crea el grupo, THE SYSTEM SHALL crear un Viaje con moneda base JPY, duración por defecto de 15 días [S2, D2] y la lista de ciudades candidatas de [S3].
 
 **REQ-ACC-02 · Invitar por link o código** — M · M1
 *Como organizador, quiero compartir un link o código por WhatsApp para que mis amigos entren sin fricción.*
@@ -700,4 +700,4 @@ Cada requisito tiene ID estable. `design.md` referenciará los IDs en cada ADR y
 | 0.1 | 2026-10-30 | Borrador inicial. |
 | 0.2 | 2026-10-30 | D1–D8: 6 personas, 15 días, itinerario de ejemplo (Anexo A), stack web, USD 0 escalable (NFR-06b), soporte iPhone (NFR-01, ACC-03), itinerario 100 % grupal, imprevistos (ITIN-10), aprobación del itinerario por el grupo (PLAN-04, ITIN-09), sugerencias por reglas (ITIN-11). |
 | 0.3 | 2026-11-19 | D9–D11: una sola travesía con juego desde el día 1, identidad japonesa/anime original con base Tradicional y app con alma de juego (sin avatar explorable). Nuevos GAME-09 (XP de la preparación, derivada de los datos), GAME-10 (mapa del Capítulo 0), GAME-11 (mascota guía) y SKIN-06 (skin Tradicional). Skins renombradas: Normal → Tradicional, Videojuego → JRPG, Otaku → Anime. Visión §1, glosario, MoSCoW, MVP §7, fuera de alcance §8.13 y preguntas P-G11, P-G12. |
-| 0.4 | 2026-11-19 | D12: el proyecto se llama **Tabi Quest** (antes "Japan Quest 2027"). |
+| 0.4 | 2026-11-19 | D12: el proyecto se llama **Tabi Quest** (antes "Japan Quest 2027"). ACC-01.2: la duración por defecto es 15 días (decía 14, en contradicción con D2 y T-014). |

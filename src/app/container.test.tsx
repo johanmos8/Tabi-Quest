@@ -12,6 +12,13 @@ const rates: Rates = { jpyToCop: 27, jpyToUsd: 0.0066, fetchedAt: '2026-11-19T07
 
 function fakeRepositories() {
   const unsubscribe = vi.fn();
+  const written = (value: unknown) => Promise.resolve({ value, committed: Promise.resolve() });
+  const emits =
+    <T,>(value: T) =>
+    (...args: unknown[]) => {
+      (args.at(-1) as SubscribeCallbacks<T>).next(value);
+      return unsubscribe;
+    };
   const repos: Repositories = {
     rates: {
       subscribe: vi.fn((cb: SubscribeCallbacks<Rates | null>) => {
@@ -19,7 +26,18 @@ function fakeRepositories() {
         return unsubscribe;
       }),
     },
-  };
+    groups: {
+      create: vi.fn(() => written({ groupId: 'g1', inviteCode: 'K7MPQ2' })),
+      subscribe: vi.fn(emits(null)),
+      subscribeMembers: vi.fn(emits([])),
+    },
+    proposals: {
+      subscribe: vi.fn(emits([])),
+      create: vi.fn(() => written({ id: 'p1' })),
+      update: vi.fn(() => written(undefined)),
+      softDelete: vi.fn(() => written(undefined)),
+    },
+  } as unknown as Repositories;
   return { repos, unsubscribe };
 }
 
@@ -46,6 +64,37 @@ describe('createAppContainer', () => {
     expect(nextB).toHaveBeenCalledWith(rates);
     stopA();
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it('delega grupos y propuestas (lecturas y escrituras) en la implementación cargada', async () => {
+    const { repos } = fakeRepositories();
+    const container = createAppContainer(() => Promise.resolve(repos));
+    const draft = { title: 'Fushimi Inari', category: 'temple' };
+
+    await expect(
+      container.groups.create({
+        name: 'Japón',
+        creatorUid: 'ana',
+        nickname: 'Ana',
+        avatarId: 'a1',
+      }),
+    ).resolves.toMatchObject({ value: { groupId: 'g1' } });
+    await expect(container.proposals.create('g1', 'ana', draft)).resolves.toMatchObject({
+      value: { id: 'p1' },
+    });
+    await container.proposals.update('g1', 'p1', draft);
+    await container.proposals.softDelete('g1', 'p1');
+
+    const next = vi.fn();
+    container.groups.subscribe('g1', { next });
+    container.groups.subscribeMembers('g1', { next });
+    container.proposals.subscribe('g1', { next });
+    await flush();
+
+    expect(repos.proposals.update).toHaveBeenCalledWith('g1', 'p1', draft);
+    expect(repos.proposals.softDelete).toHaveBeenCalledWith('g1', 'p1');
+    expect(repos.groups.subscribe).toHaveBeenCalledWith('g1', expect.anything());
+    expect(next.mock.calls).toEqual([[null], [[]], [[]]]);
   });
 
   it('si la carga falla, el error llega al suscriptor como DataError', async () => {

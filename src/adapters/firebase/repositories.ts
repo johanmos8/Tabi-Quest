@@ -1,7 +1,9 @@
 import { doc } from 'firebase/firestore';
 import { parseRates, type Repositories } from '@data/index';
 import { readFirebaseConfig, type FirebaseEnv } from './config';
+import { createFirestoreGroups } from './groups';
 import { initFirebase, type FirebaseServices, type InitOptions } from './init';
+import { createFirestoreProposals } from './proposals';
 import { subscribeDoc } from './subscribe';
 
 /** Implementaciones de los repositorios sobre Firestore. */
@@ -11,6 +13,8 @@ export function createFirebaseRepositories({ db }: Pick<FirebaseServices, 'db'>)
       subscribe: (callbacks) =>
         subscribeDoc(doc(db, 'meta', 'rates'), (snap) => parseRates(snap.data()), callbacks),
     },
+    groups: createFirestoreGroups(db),
+    proposals: createFirestoreProposals(db),
   };
 }
 
