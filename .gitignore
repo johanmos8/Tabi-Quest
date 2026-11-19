@@ -1,0 +1,17 @@
+node_modules
+dist
+dev-dist
+coverage
+playwright-report
+test-results
+*.local
+.env
+.env.*
+!.env.example
+.firebase
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+service-account*.json
+.DS_Store
+Thumbs.db

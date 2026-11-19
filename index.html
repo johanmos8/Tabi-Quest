@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es" data-skin="tradicional">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Planeen juntos el viaje a Japón y vívanlo como un juego." />
+    <meta name="theme-color" content="#223a5e" />
+    <!-- iOS: PWA a pantalla completa desde la pantalla de inicio (NFR-01) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tabi Quest" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Tabi Quest</title>
+    <script>
+      // Aplica la skin guardada antes de pintar para evitar parpadeo (design §7.2, paso 2).
+      try {
+        var s = localStorage.getItem('jq.skin');
+        if (s === 'tradicional' || s === 'anime' || s === 'jrpg')
+          document.documentElement.dataset.skin = s;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Tabi Quest necesita JavaScript activado.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,2 +1,50 @@
-# Tabi-Quest
-Game of trips
+# Tabi Quest
+
+[![CI](https://github.com/johanmos8/Tabi-Quest/actions/workflows/ci.yml/badge.svg)](https://github.com/johanmos8/Tabi-Quest/actions/workflows/ci.yml)
+
+**旅 (tabi) = viaje.** App web instalable (PWA) para que seis amigos desde Colombia planeen en grupo el viaje a
+Japón de noviembre de 2027 y lo vivan como un juego: la preparación es el Capítulo 0 y el viaje, un mundo por ciudad.
+
+- **Specs:** [`specs/requirements.md`](specs/requirements.md) · [`specs/design.md`](specs/design.md) · [`specs/tasks.md`](specs/tasks.md)
+- **Puesta en marcha:** [`docs/setup.md`](docs/setup.md)
+- **Prototipo visual del modo viaje:** [`docs/prototipo/viaje.html`](docs/prototipo/viaje.html)
+
+## Stack
+
+React 19 + TypeScript + Vite · `vite-plugin-pwa` (Workbox, `injectManifest`) · Tailwind CSS v4 con design tokens ·
+Radix UI · React Router · Firebase (Auth, Firestore, Hosting, plan Spark) · Vitest · Playwright.
+
+## Comandos
+
+| Comando                                        | Qué hace                                                         |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                                     | Servidor de desarrollo                                           |
+| `pnpm build` / `pnpm preview`                  | Build de producción con service worker / servirlo en :4173       |
+| `pnpm lint` · `pnpm typecheck` · `pnpm format` | Calidad                                                          |
+| `pnpm test` · `pnpm test:coverage`             | Tests unitarios (umbral: 90 % en `src/domain`, 70 % global)      |
+| `pnpm test:emulator`                           | Reglas de Firestore e integración offline (emulador; Java 21)    |
+| `pnpm e2e`                                     | E2E en perfiles Android (Chromium) e iPhone (WebKit)             |
+| `pnpm icons`                                   | Regenera los iconos de la PWA desde `scripts/generate-icons.mjs` |
+
+Si `pnpm` no está en el PATH: `corepack pnpm <comando>`.
+
+## Arquitectura en una línea
+
+`features/` (pantallas + hooks, como ViewModels) → `domain/` (TS puro, testeado) → `data/` (interfaces de repositorio)
+← `adapters/` (único lugar donde se importan Firebase, MapLibre o Cloudinary; lo hace cumplir ESLint).
+Detalle en `specs/design.md`.
+
+## Estado
+
+| Tarea                                         | Estado                                           |
+| --------------------------------------------- | ------------------------------------------------ |
+| T-001 Cuentas y proyectos                     | ⏳ Repo creado; falta Firebase (`docs/setup.md`) |
+| T-002 Estructura · T-005 PWA base             | ✅                                               |
+| T-003 CI base                                 | ✅ `.github/workflows/ci.yml`                    |
+| T-004 Hosting y previews                      | ⚙️ `docs/workflows/deploy.yml`; faltan secretos  |
+| T-006 Spike de login en iPhone                | ⏳ Necesita un iPhone real                       |
+| T-007 Adaptador Firebase · T-008 Emulador     | ✅                                               |
+| T-009 Tokens y componentes · T-010 Navegación | ✅ (falta probar en teléfono real)               |
+| T-011 · T-017 · T-021 Dominio de M1           | ✅                                               |
+| T-034 Guía de instalación                     | ✅ adelantada                                    |
+| T-041 · T-055 · T-058 Dominio de M2           | ✅ adelantadas                                   |

@@ -1,0 +1,102 @@
+# Tabi Quest — contexto para Claude Code
+
+PWA para que 6 amigos desde Colombia planeen en grupo un viaje a Japón (~15 días, nov. 2027)
+y lo vivan como un juego. Desarrollador: Johan, Senior Android (Kotlin/Compose/MVVM), construye en su tiempo libre.
+Nombre: **Tabi Quest** (旅 _tabi_ = viaje; requirements D12). Repo: `johanmos8/Tabi-Quest` (`origin`, rama `main`).
+El prefijo interno `jq` (tokens `--jq-*`, claves de `localStorage` `jq.*`) viene del nombre anterior y se conserva.
+
+Visión (requirements D9–D11): **una sola app y una sola travesía**, con juego desde el día 1. La preparación es el
+Capítulo 0 (XP derivada de los datos, mapa de hitos, mascota kitsune original) y el viaje son los capítulos por ciudad.
+Estética japonesa/anime original con skin base **Tradicional** (washi, índigo, sello hanko); Anime y JRPG llegan en M5.
+Referencia visual: `docs/prototipo/viaje.html` (ilustrativo, no es código de producción).
+
+## Fuente de verdad: specs aprobadas (Spec-Driven Development)
+
+- `specs/requirements.md` — requisitos EARS con IDs (`REQ-PLAN-03`, `NFR-08`…), MoSCoW, MVP.
+- `specs/design.md` — ADRs, modelo de datos Firestore, reglas, offline/conflictos, gamificación, skins.
+- `specs/tasks.md` — tareas `T-0xx` (1–4 h) con dependencias, criterio de "terminado" y tests.
+
+Antes de implementar algo, busca su tarea en `tasks.md` y respeta su criterio de terminado.
+Si una decisión cambia, actualiza `design.md` en el mismo cambio. No inventes funciones fuera de las specs.
+
+## Stack
+
+React 19 + TypeScript 6 (strict) + Vite 8 · `vite-plugin-pwa` 2 (`injectManifest`, SW en `src/sw.ts`) ·
+Tailwind CSS 4 con tokens en `src/ui/tokens.css` · Firebase (Auth, Firestore, Hosting; plan Spark, USD 0) ·
+Vitest 5 · Playwright 1.63 (perfiles Android/Chromium e iPhone/WebKit).
+TypeScript se queda en 6.0.x: typescript-eslint aún no soporta TS 7.
+
+## Arquitectura (design §1, §10)
+
+```
+src/
+  app/        bootstrap, DI (AppContainer), router, providers
+  domain/     TypeScript puro: sin React ni SDKs; cobertura ≥ 90 %
+  data/       interfaces de repositorio + modelos
+  adapters/   ÚNICO lugar que importa firebase / maplibre-gl / pmtiles / cloudinary
+  features/   pantallas + hooks (equivalen a ViewModels)
+  ui/         componentes base, tokens, skins
+  content/    JSON empaquetado (itinerario de ejemplo, frases, side quests)
+```
+
+ESLint (`eslint.config.js`) hace cumplir los límites de imports; `tests/lint/provider-imports.test.ts` lo verifica.
+
+## Reglas que no se negocian
+
+- UI 100 % en español. Montos guardados como enteros en JPY; COP/USD solo para mostrar.
+- Colores solo vía tokens semánticos (`bg-surface`, `text-muted`…); nunca literales. Contraste ≥ 4,5:1 (test en `src/ui/tokens.contrast.test.ts`).
+- Objetivos táctiles ≥ 48 px, respeta `prefers-reduced-motion`.
+- Offline: IDs generados en el cliente, sin transacciones en flujos de usuario, estado derivado cuando hay concurrencia (design §5).
+- Identidad visual 100 % original: nada de personajes, logos ni assets con derechos (REQ-SKIN-04).
+- Fechas en UTC; Etapa 2 (viaje) en `Asia/Tokyo`.
+
+## Comandos
+
+```
+pnpm install
+pnpm dev | pnpm build | pnpm preview        # preview en :4173 (único modo con service worker)
+pnpm lint | pnpm typecheck | pnpm format
+pnpm test | pnpm test:coverage
+pnpm test:emulator                           # reglas + integración en el emulador (Java 21; proyecto demo, sin cuentas)
+pnpm e2e                                     # requiere: pnpm exec playwright install chromium webkit
+```
+
+El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses npm: si aparece
+`package-lock.json`, bórralo. Si `pnpm` no está en el PATH, `corepack pnpm …` funciona sin instalar nada.
+
+## Definición de "terminado" (todas las tareas)
+
+1. lint, typecheck, tests (unit + reglas/integración cuando existan) y build en verde.
+2. Cobertura `src/domain` ≥ 90 %, global ≥ 70 %.
+3. Probado en el canal de preview desde un teléfono real.
+4. El commit/PR referencia `T-0xx` y los `REQ-…` que cubre.
+
+## Estado (19-nov-2026)
+
+- Specs actualizadas a requirements v0.4 / design v0.2 / tasks v0.2 (travesía desde el día 1, skins renombradas:
+  `normal` → `tradicional`, Videojuego → JRPG, Otaku → Anime; nombre Tabi Quest).
+
+- Hecho: T-002 estructura, T-003 CI (`.github/workflows/ci.yml`), T-004 config de Hosting
+  (`docs/workflows/deploy.yml`; se mueve a `.github/workflows/` cuando existan los secretos), T-005 PWA base,
+  T-011 código de invitación,
+  T-009 tokens y componentes base con skin Tradicional (`src/ui/components`: Button, Card, Input, Select,
+  Sheet, Toast, EmptyState, Hanko), T-010 layout y navegación (React Router 8; `src/app/routes.tsx`,
+  `src/features/shell`: barra inferior, FAB contextual, safe areas, páginas provisionales; tests con axe-core).
+  A T-009 y T-010 les falta el criterio 3: probarlas en un teléfono real.
+  T-017 moneda y formato (`src/domain/money.ts`) y T-021 votación y estado derivado (`src/domain/proposals.ts`,
+  con `settledStatus` para PLAN-04.6, design §3.2); dominio al 100 % de cobertura.
+- T-007 adaptador Firebase y DI (`src/adapters/firebase`, `src/data`, `src/app/container.ts`; el SDK va en un
+  chunk perezoso) y T-008 emulador (`firestore.rules` que niega todo, `tests/rules`, `tests/integration`,
+  `pnpm test:emulator`, job en `.github/workflows/ci.yml`); 6 tests de emulador en verde con Java 21
+  (Temurin 21 instalado en el PC). Los errores del SDK se traducen por `code`, no con `instanceof`
+  (en el emulador el error viene de otra copia de la clase).
+- T-034 guía de instalación (`src/features/install`: detecta iPhone Safari/otros, Android y modo
+  standalone; botón nativo con `beforeinstallprompt`; "Ahora no" la oculta 14 días). Está en la portada e Inicio.
+- Dominio de M2 adelantado: T-041 orden fraccional (`src/domain/order.ts`), T-055 traslados
+  (`src/domain/travel.ts`), T-058 presupuesto (`src/domain/budget.ts`); dominio al 100 % de cobertura.
+- Pendiente de Johan: resto de T-001 (proyecto Firebase con ID `tabi-quest` o similar, `.firebaserc`,
+  `.env.local`), ver `docs/setup.md`. El repo de GitHub ya existe.
+- Siguiente: T-006 spike de login en iPhone → T-012 login → T-014 crear grupo → T-019 propuestas.
+  Sin cuentas ni iPhone queda poco que no dependa de UI con datos reales: T-170 (XP de preparación) necesita
+  el modelo de decisiones (T-029), que depende de T-019.
+- Meta M1a "wishlist votable": 20-dic-2026.

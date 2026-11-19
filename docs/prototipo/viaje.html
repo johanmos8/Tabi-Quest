@@ -1,0 +1,590 @@
+<title>Tabi Quest · Modo viaje</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700;800&display=swap">
+<style>
+/* Layout: teléfono navegable a la izquierda, panel de estilos y guía a la derecha; en móvil se apilan. */
+:root{
+  --bg:#e8eaee; --fg:#15171c; --muted:#555b66; --line:#c9cdd5; --chip:#ffffff; --chip-on:#15171c; --on-chip-on:#ffffff; --frame:#1a1c22;
+  --ui:'Noto Sans JP',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1014;--fg:#e9eaee;--muted:#a3a8b3;--line:#2c3039;--chip:#191c22;--chip-on:#e9eaee;--on-chip-on:#0e1014;--frame:#2a2e37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1014;--fg:#e9eaee;--muted:#a3a8b3;--line:#2c3039;--chip:#191c22;--chip-on:#e9eaee;--on-chip-on:#0e1014;--frame:#2a2e37;color-scheme:dark}
+
+/* ---------- Skins del teléfono ---------- */
+.phone[data-skin="trad"]{
+  --p-bg:#ebe9e2; --p-surface:#f8f7f3; --p-surface2:#e1ded5; --p-text:#1b1d22; --p-muted:#545862; --p-line:#c8c4b8;
+  --p-primary:#223a5e; --p-on-primary:#ffffff; --p-accent:#b3261e; --p-accent-soft:#f3dcd8; --p-on-accent-soft:#7d1a14;
+  --p-ok:#2f6b3a; --p-ok-soft:#dbe8d9; --p-warn-soft:#f1e3c4; --p-warn:#6e4a00;
+  --p-display:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif; --p-body:'Noto Sans JP',system-ui,sans-serif;
+  --p-r:6px; --p-bw:1px; --p-shadow:none; --p-stamp-r:6px; --p-pill-r:4px;
+  --p-fox:#c8562d; --p-fox-light:#f8f7f3; --p-fox-ink:#1b1d22; --p-art-bg:#e1ded5; --p-art-1:#b3261e; --p-art-2:#223a5e; --p-art-3:#f8f7f3;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .phone[data-skin="trad"]{
+  --p-bg:#14161b; --p-surface:#1d2027; --p-surface2:#262a33; --p-text:#ece8df; --p-muted:#a9a69e; --p-line:#363a45;
+  --p-primary:#9db4dd; --p-on-primary:#10131a; --p-accent:#ff8a7a; --p-accent-soft:#3d2220; --p-on-accent-soft:#ffc2b8;
+  --p-ok:#8fd19b; --p-ok-soft:#1f3324; --p-warn-soft:#3a2f17; --p-warn:#f2c66b;
+  --p-fox:#e0794f; --p-fox-light:#2a2e37; --p-fox-ink:#ece8df; --p-art-bg:#262a33; --p-art-1:#ff8a7a; --p-art-2:#9db4dd; --p-art-3:#1d2027; color-scheme:dark}}
+:root[data-theme="dark"] .phone[data-skin="trad"]{
+  --p-bg:#14161b; --p-surface:#1d2027; --p-surface2:#262a33; --p-text:#ece8df; --p-muted:#a9a69e; --p-line:#363a45;
+  --p-primary:#9db4dd; --p-on-primary:#10131a; --p-accent:#ff8a7a; --p-accent-soft:#3d2220; --p-on-accent-soft:#ffc2b8;
+  --p-ok:#8fd19b; --p-ok-soft:#1f3324; --p-warn-soft:#3a2f17; --p-warn:#f2c66b;
+  --p-fox:#e0794f; --p-fox-light:#2a2e37; --p-fox-ink:#ece8df; --p-art-bg:#262a33; --p-art-1:#ff8a7a; --p-art-2:#9db4dd; --p-art-3:#1d2027; color-scheme:dark}
+
+.phone[data-skin="anime"]{
+  --p-bg:#fff4f8; --p-surface:#ffffff; --p-surface2:#ffe3ee; --p-text:#2a2440; --p-muted:#625a7c; --p-line:#2a2440;
+  --p-primary:#5446d0; --p-on-primary:#ffffff; --p-accent:#d1336d; --p-accent-soft:#ffd9e7; --p-on-accent-soft:#8a1d47;
+  --p-ok:#1f7a55; --p-ok-soft:#d3f3e4; --p-warn-soft:#fff0c2; --p-warn:#6b4c00;
+  --p-display:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',system-ui,sans-serif; --p-body:'M PLUS Rounded 1c','Noto Sans JP',system-ui,sans-serif;
+  --p-r:18px; --p-bw:2px; --p-shadow:3px 3px 0 var(--p-line); --p-stamp-r:50%; --p-pill-r:999px;
+  --p-fox:#ff8a3d; --p-fox-light:#ffffff; --p-fox-ink:#2a2440; --p-art-bg:#ffe3ee; --p-art-1:#d1336d; --p-art-2:#5446d0; --p-art-3:#ffffff;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .phone[data-skin="anime"]{
+  --p-bg:#1b1726; --p-surface:#262036; --p-surface2:#33294a; --p-text:#f6f0ff; --p-muted:#bdb3d6; --p-line:#f6f0ff;
+  --p-primary:#a99bff; --p-on-primary:#17122a; --p-accent:#ff7aa8; --p-accent-soft:#4a2338; --p-on-accent-soft:#ffc4d9;
+  --p-ok:#7be0b2; --p-ok-soft:#173a2c; --p-warn-soft:#3d3214; --p-warn:#ffd66b;
+  --p-fox:#ff9a55; --p-fox-light:#262036; --p-fox-ink:#f6f0ff; --p-art-bg:#33294a; --p-art-1:#ff7aa8; --p-art-2:#a99bff; --p-art-3:#262036; color-scheme:dark}}
+:root[data-theme="dark"] .phone[data-skin="anime"]{
+  --p-bg:#1b1726; --p-surface:#262036; --p-surface2:#33294a; --p-text:#f6f0ff; --p-muted:#bdb3d6; --p-line:#f6f0ff;
+  --p-primary:#a99bff; --p-on-primary:#17122a; --p-accent:#ff7aa8; --p-accent-soft:#4a2338; --p-on-accent-soft:#ffc4d9;
+  --p-ok:#7be0b2; --p-ok-soft:#173a2c; --p-warn-soft:#3d3214; --p-warn:#ffd66b;
+  --p-fox:#ff9a55; --p-fox-light:#262036; --p-fox-ink:#f6f0ff; --p-art-bg:#33294a; --p-art-1:#ff7aa8; --p-art-2:#a99bff; --p-art-3:#262036; color-scheme:dark}
+
+.phone[data-skin="jrpg"]{
+  --p-bg:#0b0e2c; --p-surface:#141a4a; --p-surface2:#1d2563; --p-text:#f3f3ff; --p-muted:#b4bae6; --p-line:#e9ebff;
+  --p-primary:#ffd34d; --p-on-primary:#1a1400; --p-accent:#ffd34d; --p-accent-soft:#3a3410; --p-on-accent-soft:#ffe58f;
+  --p-ok:#7dff9e; --p-ok-soft:#133a22; --p-warn-soft:#3b1a3a; --p-warn:#ff9ef5;
+  --p-display:'DotGothic16',ui-monospace,monospace; --p-body:'Noto Sans JP',system-ui,sans-serif;
+  --p-r:2px; --p-bw:3px; --p-shadow:inset 0 0 0 2px var(--p-surface),inset 0 0 0 3px #6f78c9; --p-stamp-r:0; --p-pill-r:0;
+  --p-fox:#ff9b3d; --p-fox-light:#f3f3ff; --p-fox-ink:#0b0e2c; --p-art-bg:#1d2563; --p-art-1:#ffd34d; --p-art-2:#5ad1ff; --p-art-3:#0b0e2c;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--ui);padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2e7cf6;outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:start}
+.intro{grid-column:1/-1}
+.intro h1{font-family:'Shippori Mincho',serif;font-weight:800;font-size:clamp(26px,4vw,36px);margin:0;letter-spacing:.01em;text-wrap:balance}
+.intro p{margin:6px 0 0;color:var(--muted);max-width:62ch;line-height:1.6}
+
+/* Teléfono */
+.phone{position:relative;width:390px;height:800px;border:10px solid var(--frame);border-radius:46px;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-text);font-family:var(--p-body);transition:background .3s}
+.status{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 4px;font-size:12px;font-weight:500;color:var(--p-text)}
+.screen{flex:1;overflow-y:auto;padding:8px 16px 96px;scrollbar-width:thin}
+.tabs{display:flex;border-top:var(--p-bw) solid var(--p-line);background:var(--p-surface);padding:4px 4px 12px}
+.tab{flex:1;min-height:56px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--p-muted);border-radius:var(--p-r)}
+.tab svg{width:22px;height:22px}
+.tab[aria-current="page"]{color:var(--p-accent);font-weight:700}
+.phone[data-skin="jrpg"] .tab{font-family:var(--p-display)}
+
+.eyebrow{font-size:12px;color:var(--p-muted);letter-spacing:.04em;margin:4px 0 2px}
+.h{font-family:var(--p-display);font-weight:800;font-size:22px;line-height:1.25;margin:0 0 10px;text-wrap:balance}
+.phone[data-skin="jrpg"] .h{font-weight:400;letter-spacing:.02em}
+.sec{font-family:var(--p-display);font-size:15px;font-weight:700;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.phone[data-skin="trad"] .sec::before{content:"";width:3px;height:16px;background:var(--p-accent)}
+.phone[data-skin="jrpg"] .sec{font-weight:400}
+.card{background:var(--p-surface);border:var(--p-bw) solid var(--p-line);border-radius:var(--p-r);box-shadow:var(--p-shadow)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;min-height:60px;margin-bottom:8px}
+.row .grow{flex:1;min-width:0}
+.t{font-size:14px;font-weight:700;margin:0;line-height:1.35}
+.s{font-size:12px;color:var(--p-muted);margin:2px 0 0;line-height:1.45}
+.row.now{border-color:var(--p-accent);border-width:max(2px,var(--p-bw))}
+.row.skipped .t{text-decoration:line-through;color:var(--p-muted)}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:var(--p-pill-r);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.pill.acc{background:var(--p-accent-soft);color:var(--p-on-accent-soft)}
+.pill.ok{background:var(--p-ok-soft);color:var(--p-ok)}
+.pill.warn{background:var(--p-warn-soft);color:var(--p-warn)}
+.pill.neu{background:var(--p-surface2);color:var(--p-muted)}
+.hanko{width:36px;height:36px;flex-shrink:0;border:2px solid var(--p-accent);color:var(--p-accent);border-radius:var(--p-stamp-r);display:flex;align-items:center;justify-content:center;font-family:var(--p-display);font-weight:800;font-size:17px;transform:rotate(-6deg)}
+.hanko.off{border-color:var(--p-line);color:var(--p-muted);transform:none;border-style:dashed}
+.hanko.now{background:var(--p-accent);color:var(--p-surface);transform:none}
+.bar{height:10px;background:var(--p-surface2);border-radius:var(--p-pill-r);overflow:hidden;flex:1;border:var(--p-bw) solid var(--p-line)}
+.phone[data-skin="trad"] .bar{border:0}
+.bar>div{height:100%;background:var(--p-accent);transition:width .6s ease}
+.prog{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--p-muted)}
+.prog b{color:var(--p-text);font-variant-numeric:tabular-nums}
+
+.guide{display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px}
+.guide svg{width:44px;height:44px;flex-shrink:0}
+.bubble{background:var(--p-surface);border:var(--p-bw) solid var(--p-line);border-radius:4px var(--p-r) var(--p-r) var(--p-r);box-shadow:var(--p-shadow);padding:9px 12px;font-size:13px;line-height:1.5}
+.phone[data-skin="trad"] .bubble{border-radius:2px 10px 10px 10px}
+.phone[data-skin="jrpg"] .bubble{font-family:var(--p-display);font-size:13px}
+
+.fab{position:absolute;right:18px;bottom:90px;min-height:52px;padding:0 20px;border-radius:var(--p-pill-r);border:var(--p-bw) solid var(--p-line);background:var(--p-primary);color:var(--p-on-primary);font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:var(--p-shadow);z-index:3}
+.phone[data-skin="trad"] .fab{border-radius:999px;border-color:var(--p-primary)}
+.phone[data-skin="jrpg"] .fab{font-family:var(--p-display);font-weight:400}
+.fab svg{width:20px;height:20px}
+
+.side{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px dashed var(--p-line);padding:10px 2px;min-height:52px}
+.box{width:24px;height:24px;border:2px solid var(--p-line);border-radius:calc(var(--p-r) / 2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--p-surface)}
+.side.done .box{background:var(--p-ok);border-color:var(--p-ok)}
+.side.done .t{color:var(--p-muted);text-decoration:line-through}
+
+/* Overlays */
+#overlay{position:absolute;inset:0;z-index:5;pointer-events:none}
+.layer{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column}
+.dim{background:rgba(5,6,12,.55)}
+.sheet{margin-top:auto;background:var(--p-surface);border-top:var(--p-bw) solid var(--p-line);border-radius:22px 22px 0 0;padding:14px 16px 26px;animation:up .25s ease}
+.phone[data-skin="jrpg"] .sheet{border-radius:0;border:3px solid var(--p-line)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.page{background:var(--p-bg);animation:fade .2s ease}
+@keyframes fade{from{opacity:0}}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 10px 4px}
+.icon-btn{width:48px;height:48px;border-radius:var(--p-pill-r);border:0;background:none;display:flex;align-items:center;justify-content:center}
+.icon-btn svg{width:22px;height:22px}
+.btn{min-height:52px;border-radius:var(--p-r);border:var(--p-bw) solid var(--p-line);background:var(--p-surface);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;width:100%;box-shadow:var(--p-shadow)}
+.btn.pri{background:var(--p-primary);color:var(--p-on-primary);border-color:var(--p-primary)}
+.phone[data-skin="anime"] .btn.pri{border-color:var(--p-line)}
+.phone[data-skin="jrpg"] .btn{font-family:var(--p-display);font-weight:400;letter-spacing:.04em}
+.btn svg{width:20px;height:20px}
+.art{width:100%;display:block;border-radius:var(--p-r);border:var(--p-bw) solid var(--p-line)}
+.jp{font-family:'Noto Sans JP',sans-serif}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:12px 0}
+.kv dt{color:var(--p-muted)} .kv dd{margin:0;font-weight:500}
+
+.reward{margin:auto 18px;background:var(--p-surface);border:var(--p-bw) solid var(--p-line);border-radius:calc(var(--p-r) + 6px);box-shadow:var(--p-shadow);padding:22px 18px 18px;text-align:center}
+.big-stamp{width:104px;height:104px;margin:0 auto 12px;border:4px solid var(--p-accent);color:var(--p-accent);border-radius:var(--p-stamp-r);display:flex;align-items:center;justify-content:center;font-family:var(--p-display);font-weight:800;font-size:54px;transform:rotate(-10deg);animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
+.phone[data-skin="trad"] .big-stamp{border-radius:10px;box-shadow:inset 0 0 0 3px var(--p-surface),inset 0 0 0 5px var(--p-accent)}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-25deg);opacity:0}70%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-10deg)}}
+.xp-big{font-family:var(--p-display);font-size:34px;font-weight:800;color:var(--p-accent);margin:4px 0;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 14px}
+.chip{min-height:40px;padding:0 12px;border-radius:var(--p-pill-r);border:var(--p-bw) solid var(--p-line);background:var(--p-surface2);font-size:13px;color:var(--p-muted)}
+.chip[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-on-accent-soft);border-color:var(--p-accent);font-weight:700}
+.ach{display:flex;gap:10px;align-items:center;justify-content:center;background:var(--p-warn-soft);color:var(--p-warn);border-radius:var(--p-r);padding:10px;font-size:13px;font-weight:700;margin:10px 0 4px}
+
+.taxi{background:#ffffff;color:#000000;padding:12px 18px 24px}
+.taxi .addr{font-family:'Noto Sans JP',sans-serif;font-weight:700;font-size:34px;line-height:1.35;margin:18px 0}
+.taxi .please{font-family:'Noto Sans JP',sans-serif;font-size:24px;font-weight:700;margin:0}
+.taxi .es{font-size:15px;color:#333333;margin:6px 0 0}
+.taxi .icon-btn{color:#000000}
+
+.map svg{width:100%;height:auto;display:block}
+.node{cursor:pointer}
+.node:focus-visible{outline:none}
+.node:focus-visible circle.ring{stroke:#2e7cf6;stroke-width:3}
+.pulse{animation:pulse 1.8s ease-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.log{padding:8px;margin:0}
+.log .t{font-size:13px;margin-top:6px}
+.ach-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.ach-grid .hanko{width:48px;height:48px;margin:0 auto;font-size:22px}
+.ach-grid p{font-size:11px;margin:4px 0 0;color:var(--p-muted);line-height:1.3}
+.rank{font-family:var(--p-display);font-weight:800;font-size:20px;width:22px;text-align:center}
+.row.me{background:var(--p-accent-soft);border-color:var(--p-accent)}
+.row.me .t,.row.me .s{color:var(--p-on-accent-soft)}
+.phrase{padding:12px;margin-bottom:8px}
+.phrase .jp{font-size:20px;font-weight:700}
+
+.toast{position:absolute;left:16px;right:16px;bottom:92px;z-index:8;background:var(--p-text);color:var(--p-bg);border-radius:var(--p-r);padding:12px 14px;font-size:13px;font-weight:500;animation:up .2s ease}
+
+/* Panel */
+.panel{display:flex;flex-direction:column;gap:24px;min-width:0;padding-top:4px}
+.panel h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.skins{display:grid;gap:8px}
+.skin-opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--chip);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:64px}
+.skin-opt[aria-pressed="true"]{border-color:var(--chip-on);box-shadow:inset 0 0 0 1px var(--chip-on)}
+.skin-opt b{display:block;font-size:15px}
+.skin-opt span{display:block;font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px}
+.sw{width:40px;height:40px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.sw.trad{background:#ebe9e2;color:#b3261e;border:2px solid #b3261e;font-family:'Shippori Mincho',serif;border-radius:6px}
+.sw.anime{background:#ffd9e7;color:#d1336d;border:2px solid #2a2440;border-radius:50%;font-family:'M PLUS Rounded 1c',sans-serif}
+.sw.jrpg{background:#0b0e2c;color:#ffd34d;border:3px solid #e9ebff;border-radius:0;font-family:'DotGothic16',monospace}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--chip);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:56px;width:100%;text-align:left}
+.switch{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex-shrink:0;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--chip);transition:left .2s}
+.toggle[aria-pressed="true"] .switch{background:var(--chip-on)}
+.toggle[aria-pressed="true"] .switch::after{left:21px}
+.steps{margin:0;padding-left:20px;line-height:1.7;color:var(--fg)}
+.steps li{padding-left:4px}
+.note{font-size:13px;color:var(--muted);line-height:1.6;margin:0;border-top:1px solid var(--line);padding-top:14px}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:24px}
+  .phone{margin:0 auto}
+  .panel{order:-1}
+  .steps-block,.note{display:none}
+}
+@media (max-width:460px){
+  body{padding-block:12px}
+  .phone{width:100%;height:calc(100dvh - 40px);min-height:620px;border-width:6px;border-radius:30px}
+  .skins{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .skin-opt{flex-direction:column;text-align:center;padding:10px 6px;gap:6px}
+  .skin-opt span{display:none}
+  .toggle{display:none}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Tabi Quest · Modo viaje</h1>
+    <p>Prototipo navegable de la Etapa 2: así se vería la app cuando arranque el viaje. Datos de ejemplo (día 7 en Kioto) y arte 100 % original.</p>
+  </header>
+
+  <div class="phone" id="phone" data-skin="trad">
+    <div class="status"><span id="clock">15:12 JST</span><span id="net-status">Kioto · 14 °C</span></div>
+    <main class="screen" id="screen" aria-live="polite"></main>
+    <button class="fab" id="fab" data-action="imprevisto" hidden></button>
+    <nav class="tabs" id="tabs" aria-label="Navegación principal"></nav>
+    <div id="overlay"></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+
+  <aside class="panel">
+    <section>
+      <h2>Estilo</h2>
+      <div class="skins" id="skins">
+        <button class="skin-opt" data-skin="trad" aria-pressed="true"><div class="sw trad">済</div><div><b>Tradicional</b><span>Papel washi, tinta índigo y sello rojo. Calmado y legible al sol.</span></div></button>
+        <button class="skin-opt" data-skin="anime" aria-pressed="false"><div class="sw anime">★</div><div><b>Anime</b><span>Contorno de manga, colores vivos y la mascota con más protagonismo.</span></div></button>
+        <button class="skin-opt" data-skin="jrpg" aria-pressed="false"><div class="sw jrpg">▶</div><div><b>JRPG</b><span>Ventanas de RPG clásico, letra pixelada y fondo nocturno.</span></div></button>
+      </div>
+    </section>
+    <section>
+      <button class="toggle" id="offline-toggle" aria-pressed="false"><div><b>Simular sin señal</b><div style="font-size:13px;color:var(--muted);margin-top:2px">Lo que completes queda pendiente y se sincroniza al volver.</div></div><span class="switch" aria-hidden="true"></span></button>
+    </section>
+    <section class="steps-block">
+      <h2>Prueba esto</h2>
+      <ol class="steps">
+        <li>Abre <b>Kiyomizu-dera</b> y séllala como cumplida.</li>
+        <li>Marca la side quest del matcha y mira el <b>Ranking</b>.</li>
+        <li>Toca <b>Imprevisto</b> y cambia el plan.</li>
+        <li>Abre una misión y usa <b>Mostrar al taxista</b>.</li>
+        <li>Cambia de estilo: los datos no cambian, solo el aspecto y los textos.</li>
+      </ol>
+    </section>
+    <p class="note">La mascota (una kitsune guía), los rangos y los logros son propuestas para discutir con el grupo. Nada usa personajes ni marcas de terceros (REQ-SKIN-04).</p>
+  </aside>
+</div>
+
+<script>
+(function(){
+const I={
+  torii:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 5.5c3 .8 15 .8 18 0M4.5 9h15M7 6.5V20M17 6.5V20M12 6.5V9"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>',
+  car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5zM3 16h18v3H3zM7 11h10"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
+  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  skip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7zM18 5v14"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>'
+};
+const fox='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 5 L23 20 H41 L56 5 L54 32 C52 46 42 57 32 57 C22 57 12 46 10 32 Z" fill="var(--p-fox)" stroke="var(--p-fox-ink)" stroke-width="2" stroke-linejoin="round"/><path d="M15 31 C19 40 25 46 32 51 C39 46 45 40 49 31 C43 34 37 37 32 44 C27 37 21 34 15 31Z" fill="var(--p-fox-light)"/><path d="M13 12 L20 20 L14 24Z M51 12 L44 20 L50 24Z" fill="var(--p-fox-light)"/><path d="M20 30 q4 -4 7 0" stroke="var(--p-fox-ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M37 30 q4 -4 7 0" stroke="var(--p-fox-ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M29 47 h6 l-3 3z" fill="var(--p-fox-ink)"/></svg>';
+
+function art(kind){
+  const b='<rect width="160" height="96" fill="var(--p-art-bg)"/>';
+  const A='var(--p-art-1)',B='var(--p-art-2)',C='var(--p-art-3)';
+  const k={
+    torii:`<circle cx="118" cy="30" r="14" fill="${A}" opacity=".35"/><path d="M30 26c25 6 75 6 100 0v8c-25 5-75 5-100 0z" fill="${A}"/><rect x="40" y="44" width="80" height="6" fill="${A}"/><rect x="50" y="32" width="8" height="58" fill="${A}"/><rect x="102" y="32" width="8" height="58" fill="${A}"/><rect x="76" y="34" width="8" height="12" fill="${A}"/>`,
+    bowl:`<path d="M66 22c-4 6 4 10 0 16M80 18c-4 6 4 10 0 16M94 22c-4 6 4 10 0 16" stroke="${B}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 48h92c0 22-20 36-46 36S34 70 34 48z" fill="${A}"/><path d="M34 48h92" stroke="${B}" stroke-width="4"/><path d="M96 14 120 46M106 12l22 32" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`,
+    temple:`<rect x="62" y="56" width="36" height="32" fill="${B}"/><path d="M44 58h72l-12-10H56z" fill="${A}"/><rect x="68" y="34" width="24" height="14" fill="${B}"/><path d="M50 36h60l-11-9H61z" fill="${A}"/><path d="M58 18h44l-9-8H67z" fill="${A}"/><rect x="77" y="66" width="6" height="22" fill="${C}"/>`,
+    lantern:`<path d="M80 6v12" stroke="${B}" stroke-width="3"/><rect x="66" y="16" width="28" height="6" fill="${B}"/><ellipse cx="80" cy="50" rx="26" ry="30" fill="${A}"/><path d="M58 40h44M56 50h48M58 60h44" stroke="${C}" stroke-width="2" opacity=".6"/><rect x="66" y="78" width="28" height="6" fill="${B}"/>`,
+    bamboo:`<g fill="${B}"><rect x="30" y="0" width="10" height="96"/><rect x="60" y="0" width="12" height="96"/><rect x="96" y="0" width="9" height="96"/><rect x="124" y="0" width="11" height="96"/></g><g fill="${C}" opacity=".7"><rect x="30" y="30" width="10" height="3"/><rect x="60" y="54" width="12" height="3"/><rect x="96" y="22" width="9" height="3"/><rect x="124" y="64" width="11" height="3"/></g><path d="M72 40c14-6 22-4 30 2M40 66c10-8 16-8 22-4" stroke="${A}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    fuji:`<circle cx="122" cy="26" r="12" fill="${A}"/><path d="M14 90 70 30h20l56 60z" fill="${B}"/><path d="M62 39 70 30h20l8 9-8 6-7-5-7 6-7-5z" fill="${C}"/><path d="M0 86c30-6 50 6 80 0s50-6 80 0v10H0z" fill="${A}" opacity=".45"/>`,
+    cafe:`<rect x="52" y="38" width="48" height="40" rx="6" fill="${A}"/><path d="M100 46h8a10 10 0 0 1 0 20h-8" stroke="${A}" stroke-width="6" fill="none"/><path d="M66 18c-4 6 4 10 0 16M80 14c-4 6 4 10 0 16" stroke="${B}" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="40" y="80" width="80" height="5" fill="${B}"/>`
+  };
+  return `<svg class="art" viewBox="0 0 160 96" aria-hidden="true">${b}${k[kind]||k.torii}</svg>`;
+}
+
+const COPY={
+  trad:{guide:'Buen día, viajeros. Hoy lleven efectivo: en Nishiki casi nadie acepta tarjeta.',missions:'Misiones del día',side:'Side quests',complete:'Sellar misión',done:'Misión sellada',reward:'Misión sellada',seguir:'Seguir el camino',imprev:'Imprevisto',stamp:'済',guideReward:'Quedó registrado en la bitácora del grupo.',guideOffline:'Sin señal, pero quedó guardado. Lo sincronizo cuando vuelva la red.',sheetTitle:'¿Qué pasó?'},
+  anime:{guide:'¡Ohayō, nakama! Hoy toca templos. ¡Lleven efectivo para Nishiki!',missions:'Misiones de hoy',side:'Side quests',complete:'¡Misión cumplida!',done:'¡Cumplida!',reward:'¡Lo lograron, nakama!',seguir:'¡Vamos!',imprev:'¡Imprevisto!',stamp:'★',guideReward:'¡Sugoi! Ya está en la bitácora.',guideOffline:'¡No hay señal, pero tranqui! Lo guardé y lo subo luego.',sheetTitle:'¡Cambio de planes!'},
+  jrpg:{guide:'KITSUNE: Día 7. Consejo: lleva efectivo. En Nishiki no aceptan tarjeta.',missions:'MISIONES',side:'SIDE QUESTS',complete:'▶ COMPLETAR',done:'COMPLETADA',reward:'¡MISIÓN COMPLETADA!',seguir:'▶ CONTINUAR',imprev:'EVENTO',stamp:'済',guideReward:'KITSUNE: Progreso guardado en la bitácora.',guideOffline:'KITSUNE: Sin conexión. Partida guardada en local.',sheetTitle:'EVENTO ALEATORIO'}
+};
+
+const MEMBERS=['Johan','Ana','Beto','Caro','Dani','Mafe'];
+const S={
+  skin:'trad',view:'hoy',world:'kioto',offline:false,pending:0,
+  xp:{Ana:2340,Johan:2210,Beto:1980,Caro:1750,Mafe:1620,Dani:1490},
+  missions:[
+    {id:'inari',t:'Fushimi Inari al amanecer',time:'06:30',xp:110,state:'done',by:6,addr:'京都府京都市伏見区深草藪之内町68',q:'Fushimi Inari Taisha',note:'Subir hasta el mirador de Yotsutsuji. Unas 2,5 h ida y vuelta.',cost:0,art:'torii'},
+    {id:'nishiki',t:'Almuerzo en el mercado Nishiki',time:'12:00',xp:60,state:'done',by:5,addr:'京都府京都市中京区錦小路通',q:'Nishiki Market Kyoto',note:'Llevar efectivo. Probar tamagoyaki y tako tamago.',cost:2500,art:'bowl'},
+    {id:'kiyomizu',t:'Kiyomizu-dera',time:'15:30',xp:120,state:'now',addr:'京都府京都市東山区清水1丁目294',q:'Kiyomizu-dera',note:'Bus 206 desde la estación de Kioto, bajar en Gojō-zaka y subir caminando por Matsubara-dōri.',cost:500,art:'temple'},
+    {id:'ponto',t:'Cena en Pontochō',time:'19:30',xp:60,state:'todo',addr:'京都府京都市中京区先斗町',q:'Pontocho Kyoto',note:'Callejón junto al río Kamo. Mesa para 6 a las 19:30 (reserva de Caro).',cost:4000,art:'lantern'}
+  ],
+  sides:[{id:'matcha',t:'Tomar matcha en Gion',xp:40,scope:'Del grupo',done:false},{id:'kitkat',t:'Probar 3 sabores de KitKat',xp:30,scope:'Personal',done:true}],
+  log:[
+    {who:'Beto',t:'Mercado Nishiki',time:'12:40',art:'bowl',txt:'El tako tamago es raro, pero se repite.'},
+    {who:'Ana',t:'Fushimi Inari',time:'06:58',art:'torii',txt:'Llegamos antes que los buses. Valió la pena madrugar.'},
+    {who:'Caro',t:'Arashiyama',time:'Ayer',art:'bamboo',txt:'El bosque de bambú suena con el viento.'},
+    {who:'Mafe',t:'Lago Ashi, Hakone',time:'Día 5',art:'fuji',txt:'Se vio el Fuji desde el barco.'}
+  ],
+  achievements:[{k:'鳥',n:'Mil torii',got:true},{k:'麺',n:'5 ramen',got:true},{k:'湯',n:'Primer onsen',got:true},{k:'新',n:'Shinkansen',got:true},{k:'寺',n:'Peregrino de Kioto',got:false},{k:'鹿',n:'Amigo de los ciervos',got:false},{k:'城',n:'Castillo de Osaka',got:false},{k:'島',n:'Miyajima',got:false}],
+  present:new Set(MEMBERS),overlay:null,openId:null,lastReward:null
+};
+const WORLDS=[
+  {id:'tokio',k:'東',n:'Tokio',days:'Días 1–3',state:'done',x:232,y:322,levels:['Shibuya y Harajuku','Asakusa y Akihabara','teamLab y Odaiba']},
+  {id:'hakone',k:'箱',n:'Hakone',days:'Días 4–5',state:'done',x:84,y:272,levels:['Ryokan con onsen','Lago Ashi y teleférico']},
+  {id:'kioto',k:'京',n:'Kioto',days:'Días 6–8',state:'now',x:214,y:204,levels:['Arashiyama y bambú','Senda de los mil torii','Kinkaku-ji y Gion']},
+  {id:'nara',k:'奈',n:'Nara',days:'Día 9',state:'lock',x:88,y:150,levels:['Ciervos y Tōdai-ji']},
+  {id:'osaka',k:'大',n:'Osaka',days:'Días 10–12',state:'lock',x:220,y:96,levels:['Dōtonbori','Castillo de Osaka','Universal o compras']},
+  {id:'hiroshima',k:'広',n:'Hiroshima',days:'Días 13–15',state:'lock',x:96,y:40,levels:['Memorial de la Paz','Miyajima','Regreso']}
+];
+const PHRASES=[
+  ['すみません','Sumimasen','Disculpe / perdón'],
+  ['これをください','Kore o kudasai','Quiero esto, por favor'],
+  ['お会計お願いします','Okaikei onegaishimasu','La cuenta, por favor'],
+  ['トイレはどこですか','Toire wa doko desu ka','¿Dónde está el baño?'],
+  ['カードは使えますか','Kādo wa tsukaemasu ka','¿Aceptan tarjeta?'],
+  ['ありがとうございます','Arigatō gozaimasu','Muchas gracias']
+];
+
+const $=s=>document.querySelector(s);
+const phone=$('#phone'),screen=$('#screen'),overlay=$('#overlay'),fab=$('#fab'),tabs=$('#tabs'),toastEl=$('#toast');
+const yen=n=>n===0?'Gratis':'¥'+n.toLocaleString('es-CO');
+const cop=n=>'≈ $'+(Math.round(n*27/1000)*1000).toLocaleString('es-CO')+' COP';
+const rankOf=x=>x>=3000?'Shōgun':x>=2000?'Samurái':x>=1000?'Rōnin':'Aprendiz';
+const C=()=>COPY[S.skin];
+const active=()=>S.missions.filter(m=>m.state!=='skipped');
+
+let toastT;
+function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.hidden=true},2600)}
+function bump(){if(S.offline){S.pending++;}}
+
+function renderTabs(){
+  const t=[['hoy','Hoy',I.torii],['mundos','Mundos',I.map],['bitacora','Bitácora',I.cam],['ranking','Ranking',I.trophy],['mas','Más',I.menu]];
+  tabs.innerHTML=t.map(([id,l,ic])=>`<button class="tab" data-action="tab" data-id="${id}" ${S.view===id?'aria-current="page"':''}>${ic}<span>${l}</span></button>`).join('');
+}
+
+function netPill(){
+  return S.offline?`<span class="pill warn">Sin señal · ${S.pending} pendiente${S.pending===1?'':'s'}</span>`:`<span class="pill ok">En línea</span>`;
+}
+
+function viewHoy(){
+  const act=active(),done=act.filter(m=>m.state==='done').length;
+  const missions=S.missions.map(m=>{
+    const st=m.state;
+    const mark=st==='done'?`<div class="hanko">${C().stamp}</div>`:st==='now'?`<div class="hanko now">${I.star.replace('<svg','<svg width="20" height="20"')}</div>`:st==='skipped'?`<div class="hanko off">—</div>`:`<div class="hanko off">${m.time.slice(0,2)}</div>`;
+    const sub=st==='done'?`+${m.xp} XP · ${m.by} de 6`:st==='skipped'?'Saltada por el grupo':`${m.time} · +${m.xp} XP`;
+    const tag=m.imprevisto?`<span class="pill warn">Imprevisto</span>`:st==='now'?`<span class="pill acc">Ahora</span>`:'';
+    return `<button class="card row ${st}" data-action="open" data-id="${m.id}">${mark}<div class="grow"><p class="t">${m.t}</p><p class="s">${sub}</p></div>${tag}</button>`;
+  }).join('');
+  const sides=S.sides.map(q=>`<button class="side ${q.done?'done':''}" data-action="side" data-id="${q.id}" aria-pressed="${q.done}"><span class="box">${q.done?I.check.replace('<svg','<svg width="14" height="14"'):''}</span><span class="grow"><p class="t">${q.t}</p><p class="s">${q.scope} · +${q.xp} XP</p></span></button>`).join('');
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><p class="eyebrow">Mundo 3 · Kioto <span class="jp">京都</span> · Día 7 de 15</p>${netPill()}</div>
+    <h1 class="h">Nivel 7 · Senda de los mil torii</h1>
+    <div class="guide">${fox}<div class="bubble">${C().guide}</div></div>
+    <p class="sec">${C().missions}</p>
+    <div class="prog" style="margin-bottom:10px"><div class="bar"><div style="width:${Math.round(done/act.length*100)}%"></div></div><b>${done}/${act.length}</b></div>
+    ${missions}
+    <p class="sec">${C().side}</p>
+    ${sides}`;
+}
+
+function viewMundos(){
+  const pts=WORLDS;let d=`M${pts[0].x} ${pts[0].y}`,dDone=d;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const seg=` C${a.x} ${a.y-34} ${b.x} ${b.y+34} ${b.x} ${b.y}`;d+=seg;if(i<=2)dDone+=seg;}
+  const nodes=pts.map(w=>{
+    const r=w.state==='now'?22:16;
+    const fill=w.state==='done'?'var(--p-ok)':w.state==='now'?'var(--p-accent)':'var(--p-surface)';
+    const txt=w.state==='lock'?'var(--p-muted)':'var(--p-surface)';
+    const lx=w.x>150?w.x-30:w.x+30,anchor=w.x>150?'end':'start';
+    const sub=w.state==='done'?'Superado':w.state==='now'?'En curso':'Bloqueado';
+    return `<g class="node" data-action="world" data-id="${w.id}" tabindex="0" role="button" aria-label="${w.n}, ${sub}">
+      ${w.state==='now'?`<circle class="pulse" cx="${w.x}" cy="${w.y}" r="${r}" fill="var(--p-accent)"/>`:''}
+      <circle class="ring" cx="${w.x}" cy="${w.y}" r="${r}" fill="${fill}" stroke="${w.state==='lock'?'var(--p-line)':fill}" stroke-width="2" ${w.state==='lock'?'stroke-dasharray="4 3"':''}/>
+      <text x="${w.x}" y="${w.y+6}" text-anchor="middle" font-size="${w.state==='now'?20:16}" font-weight="700" fill="${txt}" font-family="Noto Sans JP, sans-serif">${w.k}</text>
+      <text x="${lx}" y="${w.y-2}" text-anchor="${anchor}" font-size="14" font-weight="700" fill="var(--p-text)" style="font-family:var(--p-display)">${w.n}</text>
+      <text x="${lx}" y="${w.y+15}" text-anchor="${anchor}" font-size="11" fill="var(--p-muted)">${w.days} · ${sub}</text>
+      ${S.world===w.id?`<circle cx="${w.x}" cy="${w.y}" r="${r+6}" fill="none" stroke="var(--p-text)" stroke-width="1.5"/>`:''}
+    </g>`;}).join('');
+  const w=WORLDS.find(x=>x.id===S.world);const first=WORLDS.slice(0,WORLDS.indexOf(w)).reduce((n,x)=>n+x.levels.length,0);
+  const lv=w.levels.map((l,i)=>{const n=first+i+1;const st=n<7?'done':n===7?'now':'lock';
+    return `<div class="card row ${st==='now'?'now':''}" style="min-height:52px">${st==='done'?`<div class="hanko">${C().stamp}</div>`:st==='now'?`<div class="hanko now">${n}</div>`:`<div class="hanko off">${n}</div>`}<div class="grow"><p class="t">Nivel ${n} · ${l}</p><p class="s">${st==='done'?'Superado':st==='now'?'Hoy':'Se desbloquea el día '+n}</p></div></div>`}).join('');
+  return `
+    <p class="eyebrow">Día 7 de 15</p><h1 class="h">Mundos</h1>
+    <div class="prog"><span>Travesía</span><div class="bar"><div style="width:43%"></div></div><b>43 %</b></div>
+    <div class="map" style="margin:6px -6px 0"><svg viewBox="0 0 300 360" role="img" aria-label="Mapa de la travesía de Tokio a Hiroshima">
+      <path d="${d}" fill="none" stroke="var(--p-line)" stroke-width="3" stroke-dasharray="6 6"/>
+      <path d="${dDone}" fill="none" stroke="var(--p-accent)" stroke-width="4" stroke-linecap="round"/>
+      ${nodes}</svg></div>
+    <p class="sec">Mundo ${WORLDS.indexOf(w)+1} · ${w.n} <span class="jp" style="color:var(--p-muted);font-weight:400">${w.days}</span></p>${lv}`;
+}
+
+function viewBitacora(){
+  return `<p class="eyebrow">${S.log.length} recuerdos del grupo</p><h1 class="h">Bitácora</h1>
+    <div class="grid2">${S.log.map(e=>`<figure class="card log">${art(e.art)}<p class="t">${e.t}</p><p class="s">${e.txt}</p><p class="s" style="margin-top:6px"><b style="color:var(--p-text)">${e.who}</b> · ${e.time}</p></figure>`).join('')}</div>`;
+}
+
+function viewRanking(){
+  const list=Object.entries(S.xp).sort((a,b)=>b[1]-a[1]);
+  const rows=list.map(([n,x],i)=>`<div class="card row ${n==='Johan'?'me':''}" style="min-height:56px"><span class="rank">${i+1}</span><div class="grow"><p class="t">${n}${n==='Johan'?' (tú)':''}</p><p class="s">${rankOf(x)} · ${x.toLocaleString('es-CO')} XP</p></div>${i===0?`<span class="pill acc">Líder</span>`:''}</div>`).join('');
+  const got=S.achievements.filter(a=>a.got).length;
+  return `<p class="eyebrow">Rangos: Aprendiz → Rōnin → Samurái → Shōgun</p><h1 class="h">Ranking del grupo</h1>${rows}
+    <p class="sec">Logros del grupo · ${got} de 30</p>
+    <div class="ach-grid">${S.achievements.map(a=>`<div><div class="hanko ${a.got?'':'off'}">${a.got?a.k:'?'}</div><p>${a.n}</p></div>`).join('')}</div>
+    <div class="card row" style="margin-top:14px"><div class="hanko now">7</div><div class="grow"><p class="t">Racha del grupo: 7 días</p><p class="s">Los 6 han completado al menos una misión cada día.</p></div></div>`;
+}
+
+function viewMas(){
+  const it=[['frases','Frases útiles','6 frases con pronunciación',I.star],['taxi-hotel','Modo taxista: volver al hotel','Dirección en japonés a pantalla completa',I.car],['reservas','Reservas de hoy','Cena en Pontochō · 19:30',I.pin],['plan','Ver el plan completo','El itinerario que votaron en la preparación',I.map]];
+  return `<p class="eyebrow">Herramientas del viaje</p><h1 class="h">Más</h1>${it.map(([id,t,s,ic])=>`<button class="card row" data-action="more" data-id="${id}"><span style="width:24px;height:24px;color:var(--p-accent)">${ic}</span><div class="grow"><p class="t">${t}</p><p class="s">${s}</p></div>${I.chev}</button>`).join('')}`;
+}
+
+function ovMission(m){
+  const canDo=m.state==='now'||m.state==='todo';
+  return `<div class="layer page"><div class="topbar"><button class="icon-btn" data-action="close" aria-label="Volver">${I.back}</button><span class="eyebrow" style="margin:0">Nivel 7 · Kioto</span></div>
+   <div class="screen" style="padding-bottom:24px">
+    ${art(m.art)}
+    <h1 class="h" style="margin-top:14px">${m.t}</h1>
+    ${m.state==='done'?`<span class="pill ok">${C().done} · ${m.by} de 6</span>`:m.state==='skipped'?`<span class="pill neu">Saltada</span>`:`<span class="pill acc">+${m.xp} XP</span>`}
+    <dl class="kv"><dt>Hora</dt><dd>${m.time}</dd><dt>Costo</dt><dd>${yen(m.cost)}${m.cost?` <span style="color:var(--p-muted);font-weight:400">${cop(m.cost)}</span>`:''}</dd></dl>
+    <p style="font-size:14px;line-height:1.6;margin:0 0 14px">${m.note}</p>
+    <div class="card" style="padding:12px;margin-bottom:14px"><p class="s" style="margin:0 0 4px">Dirección</p><p class="jp" style="margin:0;font-size:15px;font-weight:700">${m.addr}</p></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <button class="btn" data-action="taxi" data-id="${m.id}">${I.car}Mostrar al taxista</button>
+      <a class="btn" style="text-decoration:none;color:inherit" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.q)}" target="_blank" rel="noopener">${I.pin}Abrir mapa</a>
+    </div>
+    ${canDo?`<button class="btn pri" data-action="complete" data-id="${m.id}">${I.check}${C().complete}</button>`:''}
+   </div></div>`;
+}
+
+function ovReward(r){
+  return `<div class="layer dim" style="justify-content:center"><div class="reward" role="dialog" aria-label="${C().reward}">
+    <div class="big-stamp">${C().stamp}</div>
+    <p class="h" style="font-size:20px;margin:0">${C().reward}</p>
+    <p class="s">${r.t} · ${r.time}</p>
+    <p class="xp-big" id="xpc">+0 XP</p>
+    ${r.ach?`<div class="ach"><span class="hanko" style="width:30px;height:30px;font-size:14px">寺</span>Logro: Peregrino de Kioto</div>`:''}
+    <p class="s" style="margin-top:10px">¿Quiénes estaban?</p>
+    <div class="chips">${MEMBERS.map(n=>`<button class="chip" data-action="present" data-id="${n}" aria-pressed="${S.present.has(n)}">${n}</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-action="photo">${I.cam}Foto</button><button class="btn pri" data-action="close">${C().seguir}</button></div>
+    <div class="guide" style="margin-top:14px;text-align:left">${fox}<div class="bubble">${S.offline?C().guideOffline:C().guideReward}</div></div>
+  </div></div>`;
+}
+
+function ovImprev(){
+  const cur=S.missions.find(m=>m.state==='now');
+  return `<div class="layer dim" data-action="close-bg"><div class="sheet" role="dialog" aria-label="${C().sheetTitle}">
+    <p class="h" style="font-size:19px">${C().sheetTitle}</p>
+    <p class="s" style="margin:-4px 0 14px">${cur?'Afecta a: '+cur.t:'No hay misión en curso.'}</p>
+    <div style="display:grid;gap:8px">
+      <button class="btn" style="justify-content:flex-start" data-action="imp" data-id="cambiar">${I.swap}Cambiar la actividad</button>
+      <button class="btn" style="justify-content:flex-start" data-action="imp" data-id="agregar">${I.plus}Agregar una parada no planeada</button>
+      <button class="btn" style="justify-content:flex-start" data-action="imp" data-id="saltar">${I.skip}Saltar esta actividad</button>
+    </div></div></div>`;
+}
+
+function ovTaxi(addr,name){
+  return `<div class="layer taxi"><div class="topbar" style="padding:0"><button class="icon-btn" data-action="close" aria-label="Cerrar">${I.close}</button></div>
+    <p class="please">この住所までお願いします。</p><p class="es">Por favor, lléveme a esta dirección.</p>
+    <p class="addr">${addr}</p><p class="es" style="font-weight:700">${name}</p>
+    <p class="es" style="margin-top:auto">Sube el brillo al máximo y muéstrale la pantalla al conductor.</p></div>`;
+}
+
+function ovFrases(){
+  return `<div class="layer page"><div class="topbar"><button class="icon-btn" data-action="close" aria-label="Volver">${I.back}</button><span class="eyebrow" style="margin:0">Japonés útil</span></div>
+    <div class="screen" style="padding-bottom:24px"><h1 class="h">Frases útiles</h1>${PHRASES.map(p=>`<div class="card phrase"><p class="jp" style="margin:0">${p[0]}</p><p class="t" style="margin-top:4px">${p[1]}</p><p class="s">${p[2]}</p></div>`).join('')}</div></div>`;
+}
+
+function render(){
+  phone.dataset.skin=S.skin;
+  const v={hoy:viewHoy,mundos:viewMundos,bitacora:viewBitacora,ranking:viewRanking,mas:viewMas}[S.view];
+  screen.innerHTML=v();
+  renderTabs();
+  fab.hidden=S.view!=='hoy';
+  fab.innerHTML=I.bolt+C().imprev;
+  renderOverlay();
+}
+function renderOverlay(){
+  const o=S.overlay;
+  if(!o){overlay.innerHTML='';return;}
+  if(o==='mission')overlay.innerHTML=ovMission(S.missions.find(m=>m.id===S.openId));
+  else if(o==='reward'){overlay.innerHTML=ovReward(S.lastReward);countUp(S.lastReward.xp);}
+  else if(o==='imprev')overlay.innerHTML=ovImprev();
+  else if(o==='taxi'){const m=S.missions.find(x=>x.id===S.openId);overlay.innerHTML=ovTaxi(m.addr,m.t);}
+  else if(o==='taxi-hotel')overlay.innerHTML=ovTaxi('京都府京都市下京区東塩小路町','Hotel del grupo, junto a la estación de Kioto');
+  else if(o==='frases')overlay.innerHTML=ovFrases();
+}
+function countUp(n){
+  const el=document.getElementById('xpc');if(!el)return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){el.textContent='+'+n+' XP';return;}
+  const t0=performance.now();
+  (function f(t){const p=Math.min(1,(t-t0)/700);el.textContent='+'+Math.round(n*p)+' XP';if(p<1)requestAnimationFrame(f);})(t0);
+}
+function nextNow(){
+  if(S.missions.some(m=>m.state==='now'))return;
+  const n=S.missions.find(m=>m.state==='todo');if(n)n.state='now';
+}
+function addXp(n){
+  const before=Object.entries(S.xp).sort((a,b)=>b[1]-a[1])[0][0];
+  S.xp.Johan+=n;
+  const after=Object.entries(S.xp).sort((a,b)=>b[1]-a[1])[0][0];
+  return before!=='Johan'&&after==='Johan';
+}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-action]');
+  if(!el)return;
+  const a=el.dataset.action,id=el.dataset.id;
+  if(a==='close-bg'&&e.target!==el)return;
+  switch(a){
+    case 'tab':S.view=id;S.overlay=null;render();screen.scrollTop=0;break;
+    case 'open':S.openId=id;S.overlay='mission';renderOverlay();break;
+    case 'close':case 'close-bg':S.overlay=null;render();break;
+    case 'taxi':S.openId=id;S.overlay='taxi';renderOverlay();break;
+    case 'complete':{
+      const m=S.missions.find(x=>x.id===id);m.state='done';m.by=S.present.size;nextNow();
+      const passed=addXp(m.xp);bump();
+      let ach=false;if(m.id==='kiyomizu'){const g=S.achievements.find(x=>x.k==='寺');if(g&&!g.got){g.got=true;ach=true;}}
+      S.log.unshift({who:'Johan',t:m.t,time:'Ahora',art:m.art,txt:'Misión cumplida con '+S.present.size+' del grupo.'});
+      S.lastReward={t:m.t,time:'Ahora',xp:m.xp,ach};S.overlay='reward';render();
+      if(passed)setTimeout(()=>toast('Pasaste a Ana: ahora lideras el ranking.'),900);
+      break;}
+    case 'present':{if(S.present.has(id))S.present.delete(id);else S.present.add(id);el.setAttribute('aria-pressed',S.present.has(id));break;}
+    case 'photo':toast('En la app real se abre la cámara; sin señal, la foto espera en la cola.');break;
+    case 'side':{
+      const q=S.sides.find(x=>x.id===id);q.done=!q.done;let passed=false;
+      if(q.done){passed=addXp(q.xp);}else{S.xp.Johan-=q.xp;}
+      bump();render();
+      toast(q.done?(passed?`+${q.xp} XP. Pasaste a Ana: ahora lideras el ranking.`:`+${q.xp} XP para ti.`):'Side quest desmarcada.');
+      break;}
+    case 'imprevisto':S.overlay='imprev';renderOverlay();break;
+    case 'imp':{
+      const cur=S.missions.find(m=>m.state==='now');
+      if(!cur){toast('No hay una misión en curso.');break;}
+      if(id==='cambiar'){cur.t='Kōdai-ji (cambio de plan)';cur.note='Kiyomizu estaba lleno; el grupo cambió a Kōdai-ji, a 10 min a pie. Entrada ¥600.';cur.cost=600;cur.addr='京都府京都市東山区高台寺下河原町526';cur.q='Kodai-ji';cur.imprevisto=true;toast('Plan cambiado. El grupo lo ve al sincronizar.');}
+      if(id==='agregar'){const i=S.missions.indexOf(cur);S.missions.splice(i+1,0,{id:'extra'+Date.now(),t:'Café en Ninenzaka',time:'Ahora',xp:30,state:'todo',addr:'京都府京都市東山区桝屋町',q:'Ninenzaka Kyoto',note:'Parada no planeada que agregó Johan.',cost:700,art:'cafe',imprevisto:true});toast('Parada agregada al nivel de hoy.');}
+      if(id==='saltar'){cur.state='skipped';nextNow();toast('Actividad saltada. No resta XP.');}
+      bump();S.overlay=null;render();break;}
+    case 'world':S.world=id;render();break;
+    case 'more':
+      if(id==='frases'||id==='taxi-hotel'){S.overlay=id;renderOverlay();}
+      else if(id==='reservas')toast('Cena en Pontochō, 19:30, mesa para 6. Confirmada por Caro.');
+      else toast('En la app real, aquí está el itinerario que votaron durante la preparación.');
+      break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.node')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
+  if(e.key==='Escape'&&S.overlay){S.overlay=null;render();}
+});
+
+const skinBtns=document.querySelectorAll('.skin-opt');
+function setSkin(k){S.skin=k;skinBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.skin===k));try{localStorage.setItem('jq-skin',k)}catch(_){}render();}
+skinBtns.forEach(b=>b.addEventListener('click',()=>setSkin(b.dataset.skin)));
+const off=$('#offline-toggle');
+off.addEventListener('click',()=>{
+  S.offline=!S.offline;off.setAttribute('aria-pressed',S.offline);
+  $('#net-status').textContent=S.offline?'Sin señal':'Kioto · 14 °C';
+  if(!S.offline&&S.pending){toast(`Sincronizado: ${S.pending} cambio${S.pending===1?'':'s'} enviados al grupo.`);S.pending=0;}
+  render();
+});
+let saved=null;try{saved=localStorage.getItem('jq-skin')}catch(_){}
+if(saved&&COPY[saved])setSkin(saved);else render();
+})();
+</script>

@@ -1,0 +1,8 @@
+dist
+dev-dist
+coverage
+pnpm-lock.yaml
+specs
+playwright-report
+test-results
+docs/prototipo
