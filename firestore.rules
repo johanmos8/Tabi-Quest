@@ -167,6 +167,57 @@ service cloud.firestore {
         // Solo borrado lógico (deletedAt): una edición offline tardía no la "resucita".
         allow delete: if false;
       }
+
+      // -------------------------------------------------------------- decisiones (T-029)
+      function decisionKinds() {
+        return ['cities', 'dates', 'budget', 'lodging', 'rail-pass', 'connectivity', 'style', 'custom'];
+      }
+      function optionKeys() {
+        return ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8', 'o9', 'o10'];
+      }
+      // Mismos límites que src/domain/decisions.ts. Las etiquetas de opción no se pueden recorrer en las
+      // reglas; su largo lo valida el cliente.
+      function validNewDecision(data) {
+        return data.keys().hasOnly(['authorId', 'question', 'description', 'options', 'multi', 'kind', 'closesAt',
+                                    'votes', 'closedAt', 'resultOptionId', 'createdAt', 'updatedAt'])
+          && data.keys().hasAll(['authorId', 'question', 'description', 'options', 'multi', 'kind', 'closesAt',
+                                 'votes', 'closedAt', 'resultOptionId', 'createdAt', 'updatedAt'])
+          && data.authorId == me()
+          && isText(data.question, 1, 200)
+          && isTextOrNull(data.description, 1000)
+          && data.options is map
+          && data.options.size() >= 2 && data.options.size() <= 10
+          && data.options.keys().hasOnly(optionKeys())
+          && data.multi is bool
+          && data.kind in decisionKinds()
+          && data.closesAt is timestamp && data.closesAt > request.time
+          && data.votes == {}
+          && data.closedAt == null
+          && data.resultOptionId == null
+          && data.createdAt == request.time
+          && data.updatedAt == request.time;
+      }
+      // PLAN-08.3 y design §5.2: solo tu clave, solo opciones que existen, una sola si es voto simple,
+      // y antes del cierre según la hora del SERVIDOR (un voto offline que llega tarde se rechaza).
+      function isDecisionVote() {
+        return onlyChanged(['votes'])
+          && incoming().votes.diff(resource.data.votes).affectedKeys().hasOnly([me()])
+          && request.time < resource.data.closesAt
+          && resource.data.closedAt == null
+          && incoming().votes[me()] is list
+          && incoming().votes[me()].size() >= 1
+          && incoming().votes[me()].toSet().size() == incoming().votes[me()].size()
+          && resource.data.options.keys().hasAll(incoming().votes[me()])
+          && (resource.data.multi || incoming().votes[me()].size() == 1);
+      }
+
+      match /decisions/{did} {
+        allow read: if member(gid);
+        allow create: if canWrite(gid) && validNewDecision(incoming());
+        // Cerrar antes de tiempo y romper empates (closedAt, resultOptionId) llegan con T-031.
+        allow update: if canWrite(gid) && isDecisionVote();
+        allow delete: if false;
+      }
     }
 
     // ---------------------------------------------------------------- códigos de invitación

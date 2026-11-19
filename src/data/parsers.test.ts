@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { parseGroup, parseMember } from './groups';
+import { parseDecision } from './decisions';
 import { parseProposal } from './proposals';
 import { toMillis } from './subscription';
 
@@ -164,5 +165,69 @@ describe('parseProposal', () => {
     ['con categoría desconocida', { ...valid, category: 'karaoke' }],
   ])('rechaza %s', (_name, data) => {
     expect(parseProposal('p1', data)).toBeNull();
+  });
+});
+
+describe('parseDecision', () => {
+  const valid = {
+    authorId: 'beto',
+    question: '¿Qué ciudades visitamos?',
+    description: 'Elige todas las que quieras',
+    options: { o1: 'Tokio', o2: 'Kioto', basura: 'x', o3: 7 },
+    multi: true,
+    kind: 'cities',
+    closesAt: ts(100),
+    votes: { ana: ['o1', 3, 'o2'], beto: 'o1' },
+    closedAt: null,
+    resultOptionId: null,
+    createdAt: ts(1),
+  };
+
+  it('lee una decisión y descarta opciones y votos mal formados', () => {
+    expect(parseDecision('d1', valid)).toEqual({
+      id: 'd1',
+      authorId: 'beto',
+      question: '¿Qué ciudades visitamos?',
+      description: 'Elige todas las que quieras',
+      options: { o1: 'Tokio', o2: 'Kioto' },
+      multi: true,
+      kind: 'cities',
+      votes: { ana: ['o1', 'o2'] },
+      closesAt: 100,
+      closedAt: null,
+      resultOptionId: null,
+      createdAt: 1,
+    });
+  });
+
+  it('normaliza campos opcionales', () => {
+    const d = parseDecision('d1', {
+      ...valid,
+      description: 5,
+      multi: 'sí',
+      kind: 'otra',
+      votes: null,
+      closedAt: ts(50),
+      resultOptionId: 'o2',
+    });
+    expect(d).toMatchObject({
+      description: null,
+      multi: false,
+      kind: 'custom',
+      votes: {},
+      closedAt: 50,
+      resultOptionId: 'o2',
+    });
+  });
+
+  it.each([
+    ['null', null],
+    ['sin autor', { ...valid, authorId: 1 }],
+    ['sin pregunta', { ...valid, question: undefined }],
+    ['sin fecha de cierre', { ...valid, closesAt: '2027-01-01' }],
+    ['sin opciones', { ...valid, options: null }],
+    ['con menos de dos opciones válidas', { ...valid, options: { o1: 'Tokio', x: 'y' } }],
+  ])('rechaza %s', (_name, data) => {
+    expect(parseDecision('d1', data)).toBeNull();
   });
 });

@@ -173,13 +173,13 @@ gantt
 ## 3. M1b — Decisiones + cierre del MVP (21-dic-2026 → 17-ene-2027)
 
 - [ ] **T-029** Decisiones: modelo y reglas · ⏱ 3 · 📎 PLAN-08.1, PLAN-08.3 · ⛓ T-019
-  ✅ `Decision` con opciones, simple/múltiple, `closesAt`; regla `request.time < closesAt`; solo tu clave en `votes`. 🧪 Reglas: voto tardío rechazado; voto ajeno rechazado. Unit `deriveDecisionResult()` con empate.
+  ✅ `Decision` con opciones, simple/múltiple, `closesAt`; regla `request.time < closesAt`; solo tu clave en `votes`. 🧪 Reglas: voto tardío rechazado; voto ajeno rechazado. Unit `deriveDecisionResult()` con empate. **Avance:** hecho. Dominio (`src/domain/decisions.ts`), `DecisionRepository` y reglas, con integración del voto tardío sin red.
 
 - [ ] **T-030** UI de decisiones · ⏱ 4 · 📎 PLAN-08.1, PLAN-08.2 · ⛓ T-029
   ✅ Crear (2–10 opciones), votar, conteo en vivo y "faltan por votar". 🧪 Componentes; e2e de crear y votar.
 
 - [ ] **T-031** Cierre, empate y pestaña "Decidido" · ⏱ 3 · 📎 PLAN-08.3–08.6 · ⛓ T-030
-  ✅ Cierre derivado por fecha; empate marcado "decide el organizador"; cierre anticipado si votaron todos; evento `feed/closed_{did}`; historial. 🧪 Unit con reloj simulado; toast en la UI cuando el voto llega tarde.
+  ✅ Cierre derivado por fecha; empate marcado "decide el organizador"; cierre anticipado si votaron todos; evento `feed/closed_{did}`; historial. 🧪 Unit con reloj simulado; toast en la UI cuando el voto llega tarde. Incluye abrir en las reglas `closedAt` y `resultOptionId` para el organizador (hoy negados).
 
 - [ ] **T-032** Decisiones semilla y aplicar resultado · ⏱ 2 · 📎 PLAN-08.7, PLAN-08.8 · ⛓ T-031
   ✅ Sugerencias: ciudades, fechas, presupuesto objetivo, tipo de alojamiento, pase de tren, eSIM vs Pocket WiFi, estilo visual favorito (P-G11). Las decisiones de ciudades y fechas aplican su resultado al viaje con un toque. 🧪 Integración: aplicar fechas actualiza `trip.startDate`.

@@ -39,6 +39,11 @@ function fakeRepositories() {
       softDelete: vi.fn(() => written(undefined)),
       vote: vi.fn(() => written(undefined)),
     },
+    decisions: {
+      subscribe: vi.fn(emits([])),
+      create: vi.fn(() => written({ id: 'd1' })),
+      vote: vi.fn(() => written(undefined)),
+    },
   } as unknown as Repositories;
   return { repos, unsubscribe };
 }
@@ -94,16 +99,24 @@ describe('createAppContainer', () => {
     expect(repos.proposals.vote).toHaveBeenCalledWith('g1', 'p1', 'ana', -1);
     expect(repos.groups.join).toHaveBeenCalledWith('K7MPQ2', joinInput);
 
+    const decisionDraft = { question: '¿Fechas?', options: ['A', 'B'], multi: false, closesAt: 1 };
+    await expect(container.decisions.create('g1', 'ana', decisionDraft)).resolves.toMatchObject({
+      value: { id: 'd1' },
+    });
+    await container.decisions.vote('g1', 'd1', 'ana', ['o1']);
+    expect(repos.decisions.vote).toHaveBeenCalledWith('g1', 'd1', 'ana', ['o1']);
+
     const next = vi.fn();
     container.groups.subscribe('g1', { next });
     container.groups.subscribeMembers('g1', { next });
     container.proposals.subscribe('g1', { next });
+    container.decisions.subscribe('g1', { next });
     await flush();
 
     expect(repos.proposals.update).toHaveBeenCalledWith('g1', 'p1', draft);
     expect(repos.proposals.softDelete).toHaveBeenCalledWith('g1', 'p1');
     expect(repos.groups.subscribe).toHaveBeenCalledWith('g1', expect.anything());
-    expect(next.mock.calls).toEqual([[null], [[]], [[]]]);
+    expect(next.mock.calls).toEqual([[null], [[]], [[]], [[]]]);
   });
 
   it('si la carga falla, el error llega al suscriptor como DataError', async () => {

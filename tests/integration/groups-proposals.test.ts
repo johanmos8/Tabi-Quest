@@ -6,7 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readFirebaseConfig } from '../../src/adapters/firebase/config';
 import { initFirebase, type FirebaseServices } from '../../src/adapters/firebase/init';
 import { createFirebaseRepositories } from '../../src/adapters/firebase/repositories';
+import { deriveDecisionResult } from '../../src/domain/decisions';
 import type {
+  Decision,
   Group,
   Member,
   Proposal,
@@ -329,5 +331,72 @@ describe('ProposalRepository.vote (T-022)', () => {
     await expect(
       ana.repos.proposals.vote(groupId, 'x', ana.uid, 2 as unknown as 1),
     ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('DecisionRepository (T-029)', () => {
+  it('un miembro crea una decisión y el grupo vota en tiempo real', async () => {
+    const created = await beto.repos.decisions.create(groupId, beto.uid, {
+      question: '¿Qué ciudades visitamos?',
+      options: ['Tokio', 'Kioto', 'Osaka'],
+      multi: true,
+      closesAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      kind: 'cities',
+    });
+    await created.committed;
+    const id = created.value.id;
+
+    await (
+      await ana.repos.decisions.vote(groupId, id, ana.uid, ['o1', 'o2'])
+    ).committed;
+    await (
+      await beto.repos.decisions.vote(groupId, id, beto.uid, ['o2'])
+    ).committed;
+
+    const list = await waitFor<Decision[]>(
+      (cb) => ana.repos.decisions.subscribe(groupId, cb),
+      (all) => Object.keys(all.find((d) => d.id === id)?.votes ?? {}).length === 2,
+    );
+    const decision = list.find((d) => d.id === id)!;
+    expect(decision).toMatchObject({
+      question: '¿Qué ciudades visitamos?',
+      options: { o1: 'Tokio', o2: 'Kioto', o3: 'Osaka' },
+      multi: true,
+      kind: 'cities',
+      closedAt: null,
+    });
+    const result = deriveDecisionResult(decision, [ana.uid, beto.uid], Date.now());
+    expect(result).toMatchObject({ status: 'open', leaders: ['o2'], canCloseEarly: true });
+  });
+
+  it('un voto hecho sin red antes del cierre, que llega después, se rechaza (hora del servidor)', async () => {
+    const created = await ana.repos.decisions.create(groupId, ana.uid, {
+      question: '¿eSIM o Pocket WiFi?',
+      options: ['eSIM', 'Pocket WiFi'],
+      multi: false,
+      closesAt: Date.now() + 2_500,
+      kind: 'connectivity',
+    });
+    await created.committed;
+
+    await disableNetwork(beto.services.db);
+    const late = await beto.repos.decisions.vote(groupId, created.value.id, beto.uid, ['o1']);
+    await new Promise((resolve) => setTimeout(resolve, 3_500)); // pasa la fecha de cierre sin red
+    await enableNetwork(beto.services.db);
+    await expect(late.committed).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('un borrador inválido o un voto vacío se rechazan antes de escribir', async () => {
+    await expect(
+      ana.repos.decisions.create(groupId, ana.uid, {
+        question: '¿Algo?',
+        options: ['Solo una'],
+        multi: false,
+        closesAt: Date.now() + 60_000,
+      }),
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(ana.repos.decisions.vote(groupId, 'x', ana.uid, [])).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
   });
 });

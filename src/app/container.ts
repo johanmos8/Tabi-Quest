@@ -1,6 +1,7 @@
 import type { Rates } from '@domain/money';
 import {
   lazySubscribe,
+  type Decision,
   type Group,
   type Member,
   type Proposal,
@@ -61,6 +62,14 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
         (await repos()).proposals.softDelete(groupId, proposalId),
       vote: async (groupId, proposalId, uid, vote) =>
         (await repos()).proposals.vote(groupId, proposalId, uid, vote),
+    },
+    decisions: {
+      subscribe: (groupId, callbacks) =>
+        lazy<Decision[]>((r) => (cb) => r.decisions.subscribe(groupId, cb), callbacks),
+      create: async (groupId, authorId, draft) =>
+        (await repos()).decisions.create(groupId, authorId, draft),
+      vote: async (groupId, decisionId, uid, optionIds) =>
+        (await repos()).decisions.vote(groupId, decisionId, uid, optionIds),
     },
   };
 }

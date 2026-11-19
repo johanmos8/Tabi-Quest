@@ -75,5 +75,6 @@ Detalle en `specs/design.md`.
 | T-014 Crear grupo                             | ⚙️ Datos y reglas listos; falta la pantalla (login) |
 | T-019 Propuestas: repositorio y reglas        | ✅                                                  |
 | T-015 Unirse · T-022 Votar                    | ⚙️ Datos y reglas listos; faltan las pantallas      |
+| T-029 Decisiones: modelo y reglas             | ✅                                                  |
 | T-034 Guía de instalación                     | ✅ adelantada                                       |
 | T-041 · T-055 · T-058 Dominio de M2           | ✅ adelantadas                                      |
