@@ -14,6 +14,32 @@ Japón de noviembre de 2027 y lo vivan como un juego: la preparación es el Cap�
 React 19 + TypeScript + Vite · `vite-plugin-pwa` (Workbox, `injectManifest`) · Tailwind CSS v4 con design tokens ·
 Radix UI · React Router · Firebase (Auth, Firestore, Hosting, plan Spark) · Vitest · Playwright.
 
+## Empezar
+
+Requisitos: **Node.js 22+**, **pnpm** vía Corepack (viene con Node) y **Java 21+** (solo para el emulador de
+Firebase). Detalle e instalación en Windows: [`docs/setup.md`](docs/setup.md).
+
+```powershell
+git clone https://github.com/johanmos8/Tabi-Quest.git
+cd Tabi-Quest
+corepack enable
+pnpm install
+pnpm dev
+```
+
+Sin configurar nada, la app usa el proyecto `demo-tabi-quest`, que solo existe en el emulador local: se puede
+desarrollar y probar sin cuentas. Para apuntar al proyecto real, copia `.env.example` como `.env.local` y llénalo.
+
+## Flujo de trabajo
+
+1. Cada tarea sale de [`specs/tasks.md`](specs/tasks.md) y se trabaja en su propia rama desde `main`,
+   por ejemplo `t-019-propuestas`.
+2. Antes de abrir el PR: `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm test:emulator`
+   y `pnpm build` en verde.
+3. El commit y el PR nombran la tarea y los requisitos que cubre (`T-019`, `PLAN-01.1`…). Si cambia una decisión,
+   se actualiza `specs/design.md` en el mismo PR.
+4. El PR se fusiona a `main` cuando el CI pasa y la tarea se probó en un teléfono real.
+
 ## Comandos
 
 | Comando                                        | Qué hace                                                         |
