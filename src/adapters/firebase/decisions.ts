@@ -57,5 +57,18 @@ export function createFirestoreDecisions(db: Firestore): DecisionRepository {
       ]);
       return writeResult(undefined, write);
     },
+
+    async closeEarly(groupId, decisionId) {
+      const write = updateDoc(doc(decisions(groupId), decisionId), { closedAt: serverTimestamp() });
+      return writeResult(undefined, write);
+    },
+
+    async resolveTie(groupId, decisionId, optionId) {
+      if (!/^o([1-9]|10)$/.test(optionId)) {
+        throw new DataError('invalid-argument', 'Esa opción no existe.');
+      }
+      const write = updateDoc(doc(decisions(groupId), decisionId), { resultOptionId: optionId });
+      return writeResult(undefined, write);
+    },
   };
 }

@@ -211,11 +211,31 @@ service cloud.firestore {
           && (resource.data.multi || incoming().votes[me()].size() == 1);
       }
 
+      // PLAN-08.5 (T-031): el organizador cierra antes de tiempo, una vez, con la hora del servidor, solo si
+      // ya hay al menos tantos votos como miembros. Límite: un voto de un ex miembro cuenta aquí; la
+      // derivación del cliente (canCloseEarly) sí usa los miembros actuales.
+      function isCloseEarly() {
+        return onlyChanged(['closedAt'])
+          && resource.data.closedAt == null
+          && incoming().closedAt == request.time
+          && request.time < resource.data.closesAt
+          && resource.data.votes.size() >= get(groupPath(gid)).data.memberCount;
+      }
+      // PLAN-08.4 (T-031): el organizador elige el resultado, una vez, con la decisión cerrada y una opción
+      // existente. Las reglas no pueden contar votos: si no había empate, deriveDecisionResult lo ignora.
+      function isResolveTie() {
+        return onlyChanged(['resultOptionId'])
+          && resource.data.resultOptionId == null
+          && incoming().resultOptionId is string
+          && incoming().resultOptionId in resource.data.options.keys()
+          && (request.time >= resource.data.closesAt || resource.data.closedAt != null);
+      }
+
       match /decisions/{did} {
         allow read: if member(gid);
         allow create: if canWrite(gid) && validNewDecision(incoming());
-        // Cerrar antes de tiempo y romper empates (closedAt, resultOptionId) llegan con T-031.
-        allow update: if canWrite(gid) && isDecisionVote();
+        allow update: if (canWrite(gid) && isDecisionVote())
+          || (isOwner(gid) && (isCloseEarly() || isResolveTie()));
         allow delete: if false;
       }
     }

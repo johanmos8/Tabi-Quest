@@ -196,16 +196,8 @@ export function deriveDecisionResult(
     };
   }
 
-  const chosen = decision.resultOptionId;
-  if (chosen !== null && Object.hasOwn(decision.options, chosen)) {
-    return {
-      ...base,
-      status: 'closed',
-      leaders: [chosen],
-      resultOptionId: chosen,
-      canCloseEarly: false,
-    };
-  }
+  // Ganadora clara: gana, aunque haya un resultOptionId (el organizador solo decide empates, PLAN-08.4;
+  // las reglas no pueden contar votos, así que esta restricción la garantiza la derivación).
   if (top.length === 1) {
     return {
       ...base,
@@ -215,9 +207,65 @@ export function deriveDecisionResult(
       canCloseEarly: false,
     };
   }
-  // Empate entre las más votadas, o nadie votó: decide el organizador (PLAN-08.4).
+  // Empate entre las más votadas, o nadie votó: decide el organizador entre las empatadas.
   const tied = top.length > 0 ? top : orderedOptions(decision.options).map((o) => o.id);
+  const chosen = decision.resultOptionId;
+  if (chosen !== null && tied.includes(chosen)) {
+    return {
+      ...base,
+      status: 'closed',
+      leaders: [chosen],
+      resultOptionId: chosen,
+      canCloseEarly: false,
+    };
+  }
   return { ...base, status: 'tie', leaders: tied, resultOptionId: null, canCloseEarly: false };
+}
+
+export interface DecisionLike extends DecisionState {
+  id: string;
+}
+
+export interface DecisionWithResult<T extends DecisionLike> {
+  decision: T;
+  result: DecisionResult;
+}
+
+export interface DecisionBoard<T extends DecisionLike> {
+  /** Abiertas, primero las que cierran antes. */
+  open: Array<DecisionWithResult<T>>;
+  /** Empatadas al cerrar: esperan al organizador (PLAN-08.4). Primero las más antiguas. */
+  needsOrganizer: Array<DecisionWithResult<T>>;
+  /** Pestaña "Decidido" (PLAN-08.6): primero las cerradas más recientemente. */
+  decided: Array<DecisionWithResult<T>>;
+}
+
+/** Momento en que la decisión se cerró: el cierre anticipado o la fecha límite. */
+export function closedMoment(decision: Pick<DecisionState, 'closedAt' | 'closesAt'>): number {
+  return decision.closedAt ?? decision.closesAt;
+}
+
+/** Arma el tablero (T-031): cada decisión con su resultado, repartida y ordenada. */
+export function buildDecisionBoard<T extends DecisionLike>(
+  decisions: readonly T[],
+  memberIds: readonly string[],
+  now: number,
+): DecisionBoard<T> {
+  const board: DecisionBoard<T> = { open: [], needsOrganizer: [], decided: [] };
+  for (const decision of decisions) {
+    const entry = { decision, result: deriveDecisionResult(decision, memberIds, now) };
+    if (entry.result.status === 'open') board.open.push(entry);
+    else if (entry.result.status === 'tie') board.needsOrganizer.push(entry);
+    else board.decided.push(entry);
+  }
+  const byId = (a: DecisionWithResult<T>, b: DecisionWithResult<T>) =>
+    a.decision.id < b.decision.id ? -1 : a.decision.id > b.decision.id ? 1 : 0;
+  board.open.sort((a, b) => a.decision.closesAt - b.decision.closesAt || byId(a, b));
+  board.needsOrganizer.sort(
+    (a, b) => closedMoment(a.decision) - closedMoment(b.decision) || byId(a, b),
+  );
+  board.decided.sort((a, b) => closedMoment(b.decision) - closedMoment(a.decision) || byId(a, b));
+  return board;
 }
 
 function squash(text: string): string {

@@ -42,6 +42,16 @@ export interface DecisionRepository {
     uid: string,
     optionIds: readonly string[],
   ): Promise<WriteResult<void>>;
+  /**
+   * Cierre anticipado del organizador (PLAN-08.5): solo si ya votaron todos y antes de la fecha límite;
+   * lo verifican las reglas.
+   */
+  closeEarly(groupId: string, decisionId: string): Promise<WriteResult<void>>;
+  /**
+   * El organizador elige el resultado de un empate (PLAN-08.4): solo una vez, solo cerrada y con una opción
+   * existente. Si no había empate de verdad, la derivación ignora la elección.
+   */
+  resolveTie(groupId: string, decisionId: string, optionId: string): Promise<WriteResult<void>>;
 }
 
 /** Valida `groups/{gid}/decisions/{did}`. */

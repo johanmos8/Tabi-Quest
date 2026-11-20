@@ -70,6 +70,10 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
         (await repos()).decisions.create(groupId, authorId, draft),
       vote: async (groupId, decisionId, uid, optionIds) =>
         (await repos()).decisions.vote(groupId, decisionId, uid, optionIds),
+      closeEarly: async (groupId, decisionId) =>
+        (await repos()).decisions.closeEarly(groupId, decisionId),
+      resolveTie: async (groupId, decisionId, optionId) =>
+        (await repos()).decisions.resolveTie(groupId, decisionId, optionId),
     },
   };
 }

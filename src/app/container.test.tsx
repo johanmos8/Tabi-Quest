@@ -43,6 +43,8 @@ function fakeRepositories() {
       subscribe: vi.fn(emits([])),
       create: vi.fn(() => written({ id: 'd1' })),
       vote: vi.fn(() => written(undefined)),
+      closeEarly: vi.fn(() => written(undefined)),
+      resolveTie: vi.fn(() => written(undefined)),
     },
   } as unknown as Repositories;
   return { repos, unsubscribe };
@@ -105,6 +107,10 @@ describe('createAppContainer', () => {
     });
     await container.decisions.vote('g1', 'd1', 'ana', ['o1']);
     expect(repos.decisions.vote).toHaveBeenCalledWith('g1', 'd1', 'ana', ['o1']);
+    await container.decisions.closeEarly('g1', 'd1');
+    await container.decisions.resolveTie('g1', 'd1', 'o2');
+    expect(repos.decisions.closeEarly).toHaveBeenCalledWith('g1', 'd1');
+    expect(repos.decisions.resolveTie).toHaveBeenCalledWith('g1', 'd1', 'o2');
 
     const next = vi.fn();
     container.groups.subscribe('g1', { next });

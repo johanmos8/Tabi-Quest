@@ -166,15 +166,13 @@ describe('votar decisiones (PLAN-08.3, design §5.2)', () => {
     await assertFails(db('eva').doc(PATH).update({ 'votes.eva': 'o1' }));
   });
 
-  it('un voto no puede colar otros cambios; ni cerrar ni fijar resultado (T-031)', async () => {
+  it('un voto no puede colar otros cambios', async () => {
     await seedDecision();
     await assertFails(
       db('eva')
         .doc(PATH)
         .update({ 'votes.eva': ['o1'], question: 'Otra' }),
     );
-    await assertFails(db('ana').doc(PATH).update({ closedAt: serverTime() }));
-    await assertFails(db('ana').doc(PATH).update({ resultOptionId: 'o1' }));
   });
 
   it('un invitado no vota; nadie borra', async () => {
@@ -185,5 +183,92 @@ describe('votar decisiones (PLAN-08.3, design §5.2)', () => {
         .update({ 'votes.carlos': ['o1'] }),
     );
     await assertFails(db('ana').doc(PATH).delete());
+  });
+});
+
+/**
+ * T-031 · PLAN-08.4, 08.5. El grupo sembrado tiene memberCount 4 (ana, beto, eva y carlos). Los votos se
+ * siembran saltándose las reglas para controlar exactamente cuántos hay.
+ */
+describe('cierre anticipado del organizador (PLAN-08.5)', () => {
+  const allVoted = { ana: ['o1'], beto: ['o2'], eva: ['o1'], carlos: ['o1'] };
+
+  it('con todos los votos, el organizador cierra antes de tiempo', async () => {
+    await seedDecision({ votes: allVoted });
+    await assertSucceeds(db('ana').doc(PATH).update({ closedAt: serverTime() }));
+  });
+
+  it('si falta un voto, no', async () => {
+    const threeVotes = { ana: ['o1'], beto: ['o2'], eva: ['o1'] }; // falta carlos
+    await seedDecision({ votes: threeVotes });
+    await assertFails(db('ana').doc(PATH).update({ closedAt: serverTime() }));
+  });
+
+  it('un miembro que no es organizador, no', async () => {
+    await seedDecision({ votes: allVoted });
+    await assertFails(db('beto').doc(PATH).update({ closedAt: serverTime() }));
+  });
+
+  it('solo con la hora del servidor', async () => {
+    await seedDecision({ votes: allVoted });
+    await assertFails(db('ana').doc(PATH).update({ closedAt: new Date() }));
+  });
+
+  it('una sola vez', async () => {
+    await seedDecision({ votes: allVoted, closedAt: new Date() });
+    await assertFails(db('ana').doc(PATH).update({ closedAt: serverTime() }));
+  });
+
+  it('no después de la fecha límite (ya se cerró sola)', async () => {
+    await seedDecision({ votes: allVoted, closesAt: inDays(-1) });
+    await assertFails(db('ana').doc(PATH).update({ closedAt: serverTime() }));
+  });
+
+  it('sin colar otros cambios', async () => {
+    await seedDecision({ votes: allVoted });
+    await assertFails(db('ana').doc(PATH).update({ closedAt: serverTime(), question: 'Otra' }));
+  });
+});
+
+describe('desempate del organizador (PLAN-08.4)', () => {
+  const tie = { ana: ['o1'], beto: ['o2'] };
+
+  it('cerrada por fecha, el organizador elige una opción existente', async () => {
+    await seedDecision({ votes: tie, closesAt: inDays(-1) });
+    await assertSucceeds(db('ana').doc(PATH).update({ resultOptionId: 'o2' }));
+  });
+
+  it('también si se cerró antes de tiempo', async () => {
+    await seedDecision({ votes: tie, closedAt: new Date() });
+    await assertSucceeds(db('ana').doc(PATH).update({ resultOptionId: 'o1' }));
+  });
+
+  it('con la decisión abierta, no', async () => {
+    await seedDecision({ votes: tie });
+    await assertFails(db('ana').doc(PATH).update({ resultOptionId: 'o1' }));
+  });
+
+  it('un miembro que no es organizador, no', async () => {
+    await seedDecision({ votes: tie, closesAt: inDays(-1) });
+    await assertFails(db('beto').doc(PATH).update({ resultOptionId: 'o1' }));
+  });
+
+  it('con una opción que no existe, no', async () => {
+    await seedDecision({ votes: tie, closesAt: inDays(-1) });
+    await assertFails(db('ana').doc(PATH).update({ resultOptionId: 'o9' }));
+  });
+
+  it('una sola vez', async () => {
+    await seedDecision({ votes: tie, closesAt: inDays(-1), resultOptionId: 'o1' });
+    await assertFails(db('ana').doc(PATH).update({ resultOptionId: 'o2' }));
+  });
+
+  it('sin colar otros cambios', async () => {
+    await seedDecision({ votes: tie, closesAt: inDays(-1) });
+    await assertFails(
+      db('ana')
+        .doc(PATH)
+        .update({ resultOptionId: 'o1', 'votes.ana': ['o2'] }),
+    );
   });
 });

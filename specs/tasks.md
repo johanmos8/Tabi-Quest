@@ -157,7 +157,7 @@ gantt
   ✅ Filtros combinables (ciudad, categoría, estado, autor), orden (puntaje, costo, fecha), costo en JPY + COP (USD opcional en Perfil). 🧪 Unit de filtros y orden; e2e: filtrar Kioto + Comida.
 
 - [ ] **T-025** Feed de aprobaciones y override del organizador · ⏱ 2 · 📎 PLAN-04.2, PLAN-04.5 · ⛓ T-021, T-022
-  ✅ El cliente que provoca la aprobación o el descarte escribe `feed/approved_{pid}` y `settledStatus` en un mismo batch (idempotente, PLAN-04.6); el organizador puede aprobar, descartar o reabrir con registro. 🧪 Integración: dos clientes que aprueban a la vez producen un solo evento.
+  ✅ El cliente que provoca la aprobación o el descarte escribe `feed/approved_{pid}` y `settledStatus` en un mismo batch (idempotente, PLAN-04.6); el organizador puede aprobar, descartar o reabrir con registro. 🧪 Integración: dos clientes que aprueban a la vez producen un solo evento. Incluye `feed/closed_{did}` de las decisiones (movido desde T-031).
 
 - [ ] **T-026** Itinerario de ejemplo como propuestas · ⏱ 3 · 📎 ITIN-08.1, ITIN-08.2, ITIN-08.4 · ⛓ T-020
   ✅ `content/seed-itinerary.json` con unas 45 actividades del Anexo A (título, ciudad, categoría, costo estimado, día sugerido, etiqueta "Del itinerario de ejemplo"); el organizador lo carga o lo elimina en bloque. 🧪 Unit: el JSON valida contra el schema (zod); integración: cargar dos veces no duplica.
@@ -179,7 +179,7 @@ gantt
   ✅ Crear (2–10 opciones), votar, conteo en vivo y "faltan por votar". 🧪 Componentes; e2e de crear y votar.
 
 - [ ] **T-031** Cierre, empate y pestaña "Decidido" · ⏱ 3 · 📎 PLAN-08.3–08.6 · ⛓ T-030
-  ✅ Cierre derivado por fecha; empate marcado "decide el organizador"; cierre anticipado si votaron todos; evento `feed/closed_{did}`; historial. 🧪 Unit con reloj simulado; toast en la UI cuando el voto llega tarde. Incluye abrir en las reglas `closedAt` y `resultOptionId` para el organizador (hoy negados).
+  ✅ Cierre derivado por fecha; empate marcado "decide el organizador"; cierre anticipado si votaron todos; evento `feed/closed_{did}`; historial. 🧪 Unit con reloj simulado; toast en la UI cuando el voto llega tarde. **Avance:** reglas de cierre anticipado y desempate, `closeEarly`/`resolveTie` en el repositorio y `buildDecisionBoard` (abiertas, por resolver, "Decidido") con tests de reloj simulado. El evento `feed/closed_{did}` pasa a T-025 (un solo diseño de feed); faltan la pestaña y el toast de voto tardío.
 
 - [ ] **T-032** Decisiones semilla y aplicar resultado · ⏱ 2 · 📎 PLAN-08.7, PLAN-08.8 · ⛓ T-031
   ✅ Sugerencias: ciudades, fechas, presupuesto objetivo, tipo de alojamiento, pase de tren, eSIM vs Pocket WiFi, estilo visual favorito (P-G11). Las decisiones de ciudades y fechas aplican su resultado al viaje con un toque. 🧪 Integración: aplicar fechas actualiza `trip.startDate`.

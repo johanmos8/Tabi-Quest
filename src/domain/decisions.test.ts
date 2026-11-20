@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildDecisionBoard,
+  closedMoment,
   DECISION_STATUS_LABEL,
   deriveDecisionResult,
   normalizeDecisionDraft,
@@ -225,5 +227,117 @@ describe('deriveDecisionResult (PLAN-08.2 a 08.5)', () => {
     expect(r.counts).toEqual({ o1: 1, o2: 0, o3: 0 });
     expect(r.voters).toEqual(['ana']);
     expect(r.pending).toContain('beto');
+  });
+});
+
+describe('desempate del organizador (PLAN-08.4)', () => {
+  const base: DecisionState = {
+    options: { o1: 'Tokio', o2: 'Kioto', o3: 'Osaka' },
+    votes: {},
+    closesAt: NOW,
+    closedAt: null,
+    resultOptionId: null,
+  };
+
+  it('con ganadora clara, su elección se ignora: el organizador solo decide empates', () => {
+    const r = deriveDecisionResult(
+      { ...base, votes: { ana: ['o1'], beto: ['o1'], caro: ['o2'] }, resultOptionId: 'o2' },
+      SIX,
+      NOW,
+    );
+    expect(r).toMatchObject({ status: 'closed', resultOptionId: 'o1' });
+  });
+
+  it('una elección fuera de las empatadas se ignora y sigue el empate', () => {
+    const r = deriveDecisionResult(
+      { ...base, votes: { ana: ['o1'], beto: ['o2'] }, resultOptionId: 'o3' },
+      SIX,
+      NOW,
+    );
+    expect(r).toMatchObject({ status: 'tie', leaders: ['o1', 'o2'], resultOptionId: null });
+  });
+
+  it('sin votos, puede elegir cualquiera (todas están empatadas en cero)', () => {
+    const r = deriveDecisionResult({ ...base, resultOptionId: 'o3' }, SIX, NOW);
+    expect(r).toMatchObject({ status: 'closed', resultOptionId: 'o3' });
+  });
+});
+
+describe('buildDecisionBoard (T-031, reloj simulado)', () => {
+  const HOUR = 60 * 60 * 1000;
+  const d = (id: string, closesAt: number, extra: Partial<DecisionState> = {}) => ({
+    id,
+    options: { o1: 'Sí', o2: 'No' },
+    votes: {},
+    closesAt,
+    closedAt: null,
+    resultOptionId: null,
+    ...extra,
+  });
+  const decisions = [
+    d('fechas', NOW + 3 * HOUR, { votes: { ana: ['o1'] } }),
+    d('ciudades', NOW + HOUR, { votes: { ana: ['o1'] } }),
+    d('jr-pass', NOW - 2 * HOUR, { votes: { ana: ['o1'], beto: ['o2'] } }), // empate
+    d('esim', NOW - HOUR, { votes: { ana: ['o2'] } }),
+    d('presupuesto', NOW - 5 * HOUR, { votes: { ana: ['o1'] } }),
+    d('estilo', NOW + 9 * HOUR, { votes: { ana: ['o1'] }, closedAt: NOW - 30 * 60 * 1000 }),
+  ];
+  const ids = (list: Array<{ decision: { id: string } }>) => list.map((e) => e.decision.id);
+
+  it('reparte en abiertas, por resolver y decididas, cada una en su orden', () => {
+    const board = buildDecisionBoard(decisions, SIX, NOW);
+    expect(ids(board.open)).toEqual(['ciudades', 'fechas']); // cierra antes, primero
+    expect(ids(board.needsOrganizer)).toEqual(['jr-pass']);
+    expect(ids(board.decided)).toEqual(['estilo', 'esim', 'presupuesto']); // más reciente primero
+    expect(board.decided[1]?.result.resultOptionId).toBe('o2');
+  });
+
+  it('al pasar el tiempo, las abiertas se cierran solas', () => {
+    const later = buildDecisionBoard(decisions, SIX, NOW + 4 * HOUR);
+    expect(ids(later.open)).toEqual([]);
+    expect(ids(later.decided)).toEqual(['fechas', 'ciudades', 'estilo', 'esim', 'presupuesto']);
+  });
+
+  it('el desempate del organizador la mueve a "Decidido"', () => {
+    const resolved = decisions.map((x) =>
+      x.id === 'jr-pass' ? { ...x, resultOptionId: 'o2' } : x,
+    );
+    const board = buildDecisionBoard(resolved, SIX, NOW);
+    expect(ids(board.needsOrganizer)).toEqual([]);
+    expect(ids(board.decided)).toContain('jr-pass');
+  });
+
+  it('con fechas iguales, desempata el id para un orden estable', () => {
+    const board = buildDecisionBoard(
+      [d('b', NOW + HOUR), d('a', NOW + HOUR), d('d', NOW - HOUR), d('c', NOW - HOUR)],
+      SIX,
+      NOW,
+    );
+    expect(ids(board.open)).toEqual(['a', 'b']);
+    expect(ids(board.needsOrganizer)).toEqual(['c', 'd']);
+  });
+
+  it('decididas en el mismo instante también se ordenan por id, aunque se repita', () => {
+    const won = { votes: { ana: ['o1'] } };
+    const board = buildDecisionBoard(
+      [d('y', NOW - HOUR, won), d('x', NOW - HOUR, won), d('x', NOW - HOUR, won)],
+      SIX,
+      NOW,
+    );
+    expect(ids(board.decided)).toEqual(['x', 'x', 'y']);
+  });
+
+  it('el orden por id no depende del orden de llegada', () => {
+    for (const input of [
+      [d('a', NOW + HOUR), d('b', NOW + HOUR)],
+      [d('b', NOW + HOUR), d('a', NOW + HOUR)],
+    ]) {
+      expect(ids(buildDecisionBoard(input, SIX, NOW).open)).toEqual(['a', 'b']);
+    }
+  });
+
+  it('closedMoment usa el cierre anticipado si existe', () => {
+    expect(closedMoment({ closesAt: 10, closedAt: 5 })).toBe(5);
+    expect(closedMoment({ closesAt: 10, closedAt: null })).toBe(10);
   });
 });

@@ -400,3 +400,78 @@ describe('DecisionRepository (T-029)', () => {
     });
   });
 });
+
+describe('cierre y desempate de decisiones (T-031)', () => {
+  it('empate: la organizadora cierra antes de tiempo y elige el resultado; un miembro no puede', async () => {
+    const created = await ana.repos.decisions.create(groupId, ana.uid, {
+      question: '¿JR Pass o pases regionales?',
+      options: ['JR Pass', 'Pases regionales'],
+      multi: false,
+      closesAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      kind: 'rail-pass',
+    });
+    await created.committed;
+    const id = created.value.id;
+    await (
+      await ana.repos.decisions.vote(groupId, id, ana.uid, ['o1'])
+    ).committed;
+    await (
+      await beto.repos.decisions.vote(groupId, id, beto.uid, ['o2'])
+    ).committed;
+
+    // Beto no es organizador.
+    const forged = await beto.repos.decisions.closeEarly(groupId, id);
+    await expect(forged.committed).rejects.toMatchObject({ code: 'permission-denied' });
+
+    // Votaron los 2 miembros: Ana cierra antes de tiempo y queda en empate.
+    await (
+      await ana.repos.decisions.closeEarly(groupId, id)
+    ).committed;
+    const members = [ana.uid, beto.uid];
+    // Esperar el cierre Y los dos votos: la vista local de Ana puede mostrar su propio cierre antes de
+    // recibir el voto de Beto (el servidor ya tenía ambos al aceptar el cierre).
+    const closed = await waitFor<Decision[]>(
+      (cb) => ana.repos.decisions.subscribe(groupId, cb),
+      (all) => {
+        const d = all.find((x) => x.id === id);
+        return d?.closedAt != null && Object.keys(d.votes).length === 2;
+      },
+    );
+    expect(
+      deriveDecisionResult(
+        closed.find((d) => d.id === id)!,
+        members,
+        Date.now(),
+      ),
+    ).toMatchObject({
+      status: 'tie',
+      leaders: ['o1', 'o2'],
+    });
+
+    // Ana rompe el empate.
+    await (
+      await ana.repos.decisions.resolveTie(groupId, id, 'o2')
+    ).committed;
+    const resolved = await waitFor<Decision[]>(
+      (cb) => beto.repos.decisions.subscribe(groupId, cb),
+      (all) => all.find((d) => d.id === id)?.resultOptionId === 'o2',
+    );
+    expect(
+      deriveDecisionResult(
+        resolved.find((d) => d.id === id)!,
+        members,
+        Date.now(),
+      ),
+    ).toMatchObject({ status: 'closed', resultOptionId: 'o2' });
+
+    // Ya no se vota.
+    const late = await beto.repos.decisions.vote(groupId, id, beto.uid, ['o1']);
+    await expect(late.committed).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('una opción con formato inválido se rechaza antes de escribir', async () => {
+    await expect(ana.repos.decisions.resolveTie(groupId, 'x', 'o11')).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+  });
+});
