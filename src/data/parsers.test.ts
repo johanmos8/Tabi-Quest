@@ -131,6 +131,7 @@ describe('parseProposal', () => {
       manualAt: null,
       settledStatus: 'discarded',
       source: 'seed',
+      suggestedDay: null,
       createdAt: 10,
       updatedAt: 20,
       deletedAt: null,
@@ -285,5 +286,14 @@ describe('parseProposal · registro del override (T-025)', () => {
       manualBy: null,
       manualAt: null,
     });
+  });
+});
+
+describe('parseProposal · día sugerido (T-026)', () => {
+  it('lee el día sugerido entero y descarta lo demás', () => {
+    const base = { authorId: 'ana', title: 'Senso-ji', category: 'temple', source: 'seed' };
+    expect(parseProposal('seed-d02-sensoji', { ...base, suggestedDay: 2 })?.suggestedDay).toBe(2);
+    expect(parseProposal('x', { ...base, suggestedDay: 2.5 })?.suggestedDay).toBeNull();
+    expect(parseProposal('x', base)?.suggestedDay).toBeNull();
   });
 });

@@ -67,13 +67,7 @@ describe('crear propuestas', () => {
     await assertSucceeds(db('beto').doc(PATH).set(newProposal('beto')));
   });
 
-  it('la organizadora puede cargar propuestas del itinerario de ejemplo (source "seed")', async () => {
-    await assertSucceeds(
-      db('ana')
-        .doc(PATH)
-        .set(newProposal('ana', { source: 'seed' })),
-    );
-  });
+  // Las propuestas del itinerario de ejemplo (source "seed") se prueban en seed.rules.test.ts.
 
   it.each([
     // Solo cambia el autor: el voto sigue siendo el propio, para que lo rechace la regla de autoría.

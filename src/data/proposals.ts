@@ -5,6 +5,7 @@ import {
   type ProposalFields,
 } from '@domain/proposalDraft';
 import type { ManualStatus, SettledStatus, Vote, Votes } from '@domain/proposals';
+import type { SeedItem } from '@domain/seedItinerary';
 import {
   toMillis,
   type SubscribeCallbacks,
@@ -23,6 +24,8 @@ export interface Proposal extends ProposalFields {
   manualAt: number | null;
   settledStatus: SettledStatus | null;
   source: 'user' | 'seed';
+  /** Día sugerido de las propuestas del itinerario de ejemplo (ITIN-08.3); null en las demás. */
+  suggestedDay: number | null;
   createdAt: number | null;
   updatedAt: number | null;
   deletedAt: number | null;
@@ -62,6 +65,18 @@ export interface ProposalRepository {
     uid: string,
     status: ManualStatus | null,
   ): Promise<WriteResult<void>>;
+  /**
+   * Carga el itinerario de ejemplo como propuestas abiertas, sin votos (T-026, ITIN-08.2): crea lo que
+   * falta y restaura lo eliminado; cargar dos veces no duplica. Solo el organizador. Necesita leer las
+   * propuestas del ejemplo que ya existen.
+   */
+  loadSeed(
+    groupId: string,
+    uid: string,
+    items: readonly SeedItem[],
+  ): Promise<WriteResult<{ created: number; restored: number }>>;
+  /** Quita todo el ejemplo con borrado lógico (ITIN-08.4). Solo el organizador. */
+  removeSeed(groupId: string): Promise<WriteResult<{ removed: number }>>;
 }
 
 const MANUAL: readonly ManualStatus[] = ['open', 'approved', 'discarded'];
@@ -100,6 +115,10 @@ export function parseProposal(id: string, data: unknown): Proposal | null {
       ? (d.settledStatus as SettledStatus)
       : null,
     source: d.source === 'seed' ? 'seed' : 'user',
+    suggestedDay:
+      typeof d.suggestedDay === 'number' && Number.isInteger(d.suggestedDay)
+        ? d.suggestedDay
+        : null,
     createdAt: toMillis(d.createdAt),
     updatedAt: toMillis(d.updatedAt),
     deletedAt: toMillis(d.deletedAt),

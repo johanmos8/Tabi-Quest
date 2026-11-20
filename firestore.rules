@@ -121,21 +121,38 @@ service cloud.firestore {
           && isTextOrNull(data.note, 1000)
           && (data.deletedAt == null || data.deletedAt is timestamp);
       }
-      function validNewProposal(data) {
+      function validNewProposal(data, pid) {
         return data.keys().hasAll(['authorId', 'title', 'category', 'cityId', 'costJpy', 'link', 'note', 'votes',
                                    'manualStatus', 'settledStatus', 'source', 'createdAt', 'updatedAt', 'deletedAt'])
           && data.keys().hasOnly(['authorId', 'title', 'category', 'cityId', 'costJpy', 'link', 'note', 'votes',
-                                  'manualStatus', 'settledStatus', 'source', 'createdAt', 'updatedAt', 'deletedAt'])
+                                  'manualStatus', 'settledStatus', 'source', 'createdAt', 'updatedAt', 'deletedAt',
+                                  'suggestedDay'])
           && data.authorId == me()
           && validProposalFields(data)
-          // PLAN-03.5: nace con el voto "Quiero" del autor, y solo ese.
-          && data.votes is map && data.votes.keys().hasOnly([me()]) && data.votes[me()] == 1
+          && data.votes is map
           && data.manualStatus == null
           && data.settledStatus == null
           && data.deletedAt == null
           && data.createdAt == request.time
           && data.updatedAt == request.time
-          && (data.source == 'user' || (data.source == 'seed' && isOwner(gid)));
+          && (
+               // PLAN-03.5: la del grupo nace con el voto "Quiero" de su autor, y solo ese.
+               (data.source == 'user' && !('suggestedDay' in data)
+                && data.votes.keys().hasOnly([me()]) && data.votes[me()] == 1)
+               // T-026 · ITIN-08.2: la del ejemplo la carga un organizador, con id fijo seed-…, día
+               // sugerido y sin votos (el grupo la vota igual que las demás).
+            || (data.source == 'seed' && isOwner(gid)
+                && pid.matches('seed-d[0-9]{2}-[a-z0-9-]+')
+                && data.suggestedDay is int && data.suggestedDay >= 1 && data.suggestedDay <= 60
+                && data.votes.size() == 0)
+          );
+      }
+      // ITIN-08.4: cualquier organizador quita o restaura el ejemplo en bloque (borrado lógico).
+      function isSeedToggle() {
+        return resource.data.source == 'seed'
+          && onlyChanged(['deletedAt', 'updatedAt'])
+          && incoming().updatedAt == request.time
+          && (incoming().deletedAt == request.time || incoming().deletedAt == null);
       }
       // Votar: solo tu propia clave dentro de votes (design §5.2), con un valor válido.
       function isOwnVote() {
@@ -169,12 +186,12 @@ service cloud.firestore {
 
       match /proposals/{pid} {
         allow read: if member(gid);
-        allow create: if canWrite(gid) && validNewProposal(incoming());
+        allow create: if canWrite(gid) && validNewProposal(incoming(), pid);
         allow update: if canWrite(gid) && (
              isOwnVote()
           || isSettle(pid)
           || (resource.data.authorId == me() && isEdit([]))
-          || (isOwner(gid) && isManualOverride())
+          || (isOwner(gid) && (isManualOverride() || isSeedToggle()))
         );
         // Solo borrado lógico (deletedAt): una edición offline tardía no la "resucita".
         allow delete: if false;

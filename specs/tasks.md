@@ -160,7 +160,7 @@ gantt
   ✅ El cliente que provoca la aprobación o el descarte escribe `feed/approved_{pid}` y `settledStatus` en un mismo batch (idempotente, PLAN-04.6); el organizador puede aprobar, descartar o reabrir con registro. 🧪 Integración: dos clientes que aprueban a la vez producen un solo evento. Incluye `feed/closed_{did}` de las decisiones (movido desde T-031). **Avance:** hecho en datos y reglas (`settle`, `setManualStatus`, `recordClosed`, `FeedRepository`); falta el hook que detecta la aprobación y llama a `settle` (con la UI de la wishlist).
 
 - [ ] **T-026** Itinerario de ejemplo como propuestas · ⏱ 3 · 📎 ITIN-08.1, ITIN-08.2, ITIN-08.4 · ⛓ T-020
-  ✅ `content/seed-itinerary.json` con unas 45 actividades del Anexo A (título, ciudad, categoría, costo estimado, día sugerido, etiqueta "Del itinerario de ejemplo"); el organizador lo carga o lo elimina en bloque. 🧪 Unit: el JSON valida contra el schema (zod); integración: cargar dos veces no duplica.
+  ✅ `content/seed-itinerary.json` con unas 45 actividades del Anexo A (título, ciudad, categoría, costo estimado, día sugerido, etiqueta "Del itinerario de ejemplo"); el organizador lo carga o lo elimina en bloque. 🧪 Unit: el JSON valida contra el schema (zod); integración: cargar dos veces no duplica. **Avance:** JSON (48 actividades, schema zod), `loadSeed`/`removeSeed` y reglas hechos; falta el botón del organizador (espera el login y la pantalla del grupo).
 
 - [ ] **T-027** E2E de tiempo real · ⏱ 2 · 📎 NFR-04 · ⛓ T-023, T-024
   ✅ Playwright con dos contextos (Chromium Pixel 7 + WebKit iPhone 14): A crea una propuesta y B la ve; B vota y A ve el voto en ≤ 3 s. 🧪 El propio test.

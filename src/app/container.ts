@@ -67,6 +67,9 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
         (await repos()).proposals.settle(groupId, proposalId, status),
       setManualStatus: async (groupId, proposalId, uid, status) =>
         (await repos()).proposals.setManualStatus(groupId, proposalId, uid, status),
+      loadSeed: async (groupId, uid, items) =>
+        (await repos()).proposals.loadSeed(groupId, uid, items),
+      removeSeed: async (groupId) => (await repos()).proposals.removeSeed(groupId),
     },
     decisions: {
       subscribe: (groupId, callbacks) =>

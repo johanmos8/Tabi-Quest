@@ -40,6 +40,8 @@ function fakeRepositories() {
       vote: vi.fn(() => written(undefined)),
       settle: vi.fn(() => written(undefined)),
       setManualStatus: vi.fn(() => written(undefined)),
+      loadSeed: vi.fn(() => written({ created: 1, restored: 0 })),
+      removeSeed: vi.fn(() => written({ removed: 1 })),
     },
     decisions: {
       subscribe: vi.fn(emits([])),
@@ -124,6 +126,24 @@ describe('createAppContainer', () => {
     expect(repos.decisions.recordClosed).toHaveBeenCalledWith('g1', 'd1', closedResult);
     expect(repos.proposals.settle).toHaveBeenCalledWith('g1', 'p1', 'approved');
     expect(repos.proposals.setManualStatus).toHaveBeenCalledWith('g1', 'p1', 'ana', 'open');
+    const items = [
+      {
+        id: 'd01-x',
+        day: 1,
+        cityId: 'tokyo',
+        category: 'food',
+        title: 'X',
+        costJpy: null,
+        note: null,
+      },
+    ];
+    await expect(container.proposals.loadSeed('g1', 'ana', items)).resolves.toMatchObject({
+      value: { created: 1 },
+    });
+    await expect(container.proposals.removeSeed('g1')).resolves.toMatchObject({
+      value: { removed: 1 },
+    });
+    expect(repos.proposals.loadSeed).toHaveBeenCalledWith('g1', 'ana', items);
 
     const next = vi.fn();
     container.groups.subscribe('g1', { next });

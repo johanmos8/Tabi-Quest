@@ -3,6 +3,7 @@ import {
   doc,
   FieldPath,
   getDoc,
+  getDocs,
   query,
   serverTimestamp,
   setDoc,
@@ -13,9 +14,15 @@ import {
 } from 'firebase/firestore';
 import { feedEventId, manualFeedEventId } from '@domain/feed';
 import { normalizeProposalDraft, type ProposalDraft } from '@domain/proposalDraft';
+import {
+  planSeedLoad,
+  planSeedRemoval,
+  seedProposalId,
+  type ExistingSeed,
+} from '@domain/seedItinerary';
 import { DataError } from '@data/subscription';
 import { parseProposal, type ProposalRepository } from '@data/proposals';
-import { ESTIMATE, idempotentCommit, subscribeQuery, writeResult } from './subscribe';
+import { ESTIMATE, idempotentCommit, subscribeQuery, toDataError, writeResult } from './subscribe';
 
 function validFields(draft: ProposalDraft) {
   const result = normalizeProposalDraft(draft);
@@ -25,10 +32,19 @@ function validFields(draft: ProposalDraft) {
   return result.value;
 }
 
-/** `ProposalRepository` sobre Firestore (T-019, T-022, T-025). Los mismos límites se repiten en firestore.rules. */
+/** Un batch admite 500 escrituras; el ejemplo tiene ~48. */
+const MAX_BATCH_WRITES = 450;
+
+/** `ProposalRepository` sobre Firestore (T-019, T-022, T-025, T-026). Límites repetidos en firestore.rules. */
 export function createFirestoreProposals(db: Firestore): ProposalRepository {
   const proposals = (groupId: string) => collection(db, 'groups', groupId, 'proposals');
   const feed = (groupId: string) => collection(db, 'groups', groupId, 'feed');
+
+  /** Propuestas del ejemplo que ya existen en el grupo (visibles o eliminadas). */
+  async function existingSeeds(groupId: string): Promise<ExistingSeed[]> {
+    const snap = await getDocs(query(proposals(groupId), where('source', '==', 'seed')));
+    return snap.docs.map((d) => ({ id: d.id, deleted: d.data().deletedAt != null }));
+  }
 
   return {
     subscribe(groupId, callbacks) {
@@ -129,6 +145,72 @@ export function createFirestoreProposals(db: Firestore): ProposalRepository {
         data: { manualStatus: status },
       });
       return writeResult(undefined, batch.commit());
+    },
+
+    async loadSeed(groupId, uid, items) {
+      let plan;
+      try {
+        plan = planSeedLoad(items, await existingSeeds(groupId));
+      } catch (error) {
+        throw error instanceof Error && !('code' in error)
+          ? new DataError('invalid-argument', error.message, { cause: error })
+          : toDataError(error);
+      }
+      if (plan.create.length + plan.restore.length > MAX_BATCH_WRITES) {
+        throw new DataError(
+          'invalid-argument',
+          'El ejemplo es demasiado grande para cargarlo de una vez.',
+        );
+      }
+
+      const batch = writeBatch(db);
+      for (const { id, fields, suggestedDay } of plan.create) {
+        batch.set(doc(proposals(groupId), id), {
+          ...fields,
+          authorId: uid,
+          votes: {}, // ITIN-08.2: el grupo las vota igual que las demás, sin el voto de quien las cargó
+          manualStatus: null,
+          settledStatus: null,
+          source: 'seed',
+          suggestedDay,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          deletedAt: null,
+        });
+      }
+      for (const id of plan.restore) {
+        batch.update(doc(proposals(groupId), id), {
+          deletedAt: null,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      // Si otro organizador cargó al mismo tiempo, este batch choca; basta con que todo esté visible.
+      const wanted = new Set(items.map((i) => seedProposalId(i.id)));
+      const commit = idempotentCommit(batch.commit(), async () => {
+        const visible = (await existingSeeds(groupId)).filter((e) => !e.deleted).map((e) => e.id);
+        return [...wanted].every((id) => visible.includes(id));
+      });
+      return writeResult({ created: plan.create.length, restored: plan.restore.length }, commit);
+    },
+
+    async removeSeed(groupId) {
+      const ids = planSeedRemoval(
+        await existingSeeds(groupId).catch((e: unknown) => {
+          throw toDataError(e);
+        }),
+      );
+      const batch = writeBatch(db);
+      for (const id of ids) {
+        batch.update(doc(proposals(groupId), id), {
+          deletedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      return writeResult(
+        { removed: ids.length },
+        ids.length > 0 ? batch.commit() : Promise.resolve(),
+      );
     },
   };
 }

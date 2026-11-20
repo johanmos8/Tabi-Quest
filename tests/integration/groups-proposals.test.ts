@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readFirebaseConfig } from '../../src/adapters/firebase/config';
 import { initFirebase, type FirebaseServices } from '../../src/adapters/firebase/init';
 import { createFirebaseRepositories } from '../../src/adapters/firebase/repositories';
+import seedContent from '../../src/content/seed-itinerary.json';
 import { deriveDecisionResult } from '../../src/domain/decisions';
 import type {
   Decision,
@@ -597,5 +598,106 @@ describe('feed: asentar, override y cierre (T-025)', () => {
         data: { status: 'closed', resultOptionId: 'o1' },
       }),
     ]);
+  });
+});
+
+describe('itinerario de ejemplo (T-026)', () => {
+  const seedOnly = (list: Proposal[]) => list.filter((p) => p.source === 'seed');
+  const total = seedContent.items.length;
+
+  it('la organizadora carga el ejemplo: propuestas abiertas, sin votos, con día sugerido', async () => {
+    const loaded = await ana.repos.proposals.loadSeed(groupId, ana.uid, seedContent.items);
+    expect(loaded.value).toEqual({ created: total, restored: 0 });
+    await loaded.committed;
+
+    const list = await waitFor<Proposal[]>(
+      (cb) => beto.repos.proposals.subscribe(groupId, cb),
+      (all) => seedOnly(all).length === total,
+    );
+    const sensoji = list.find((p) => p.id === 'seed-d02-sensoji');
+    expect(sensoji).toMatchObject({
+      source: 'seed',
+      suggestedDay: 2,
+      cityId: 'tokyo',
+      category: 'temple',
+      votes: {},
+      settledStatus: null,
+    });
+  });
+
+  it('cargar dos veces no duplica (criterio de T-026)', async () => {
+    const again = await ana.repos.proposals.loadSeed(groupId, ana.uid, seedContent.items);
+    expect(again.value).toEqual({ created: 0, restored: 0 });
+    await again.committed;
+    const list = await waitFor<Proposal[]>(
+      (cb) => ana.repos.proposals.subscribe(groupId, cb),
+      (all) => seedOnly(all).length === total,
+    );
+    expect(new Set(seedOnly(list).map((p) => p.id)).size).toBe(total);
+  });
+
+  it('un miembro que no es organizador no puede cargarlo', async () => {
+    const attempt = await beto.repos.proposals.loadSeed(
+      groupId,
+      beto.uid,
+      seedContent.items.slice(0, 1).map((i) => ({ ...i, id: 'd01-intento-beto' })),
+    );
+    await expect(attempt.committed).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('quitar el ejemplo lo oculta todo; volver a cargar lo restaura sin duplicar', async () => {
+    const removed = await ana.repos.proposals.removeSeed(groupId);
+    expect(removed.value.removed).toBe(total);
+    await removed.committed;
+    await waitFor<Proposal[]>(
+      (cb) => beto.repos.proposals.subscribe(groupId, cb),
+      (all) => seedOnly(all).length === 0,
+    );
+
+    const restored = await ana.repos.proposals.loadSeed(groupId, ana.uid, seedContent.items);
+    expect(restored.value).toEqual({ created: 0, restored: total });
+    await restored.committed;
+    await waitFor<Proposal[]>(
+      (cb) => beto.repos.proposals.subscribe(groupId, cb),
+      (all) => seedOnly(all).length === total,
+    );
+  });
+
+  it('dos cargas a la vez: una gana, la otra se da por buena y no hay duplicados', async () => {
+    // Borrado real (con permisos de administrador) para que las dos cargas intenten CREAR: si solo
+    // estuvieran eliminadas, ambas restaurarían sin chocar y el test no probaría el choque.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const store = ctx.firestore();
+      const batch = store.batch();
+      for (const item of seedContent.items) {
+        batch.delete(store.doc(`groups/${groupId}/proposals/seed-${item.id}`));
+      }
+      await batch.commit();
+    });
+    // Dos organizadores en clientes distintos: desde un mismo cliente, la segunda carga leería de la
+    // caché las escrituras pendientes de la primera y no chocaría nunca.
+    const setRole = (role: string) =>
+      env.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.firestore().doc(`groups/${groupId}/members/${beto.uid}`).update({ role });
+      });
+    await setRole('owner');
+    try {
+      const [a, b] = await Promise.all([
+        ana.repos.proposals.loadSeed(groupId, ana.uid, seedContent.items),
+        beto.repos.proposals.loadSeed(groupId, beto.uid, seedContent.items),
+      ]);
+      // Los dos planificaron crear todo: el choque es real.
+      expect(a.value.created).toBe(total);
+      expect(b.value.created).toBe(total);
+      await Promise.all([a.committed, b.committed]);
+      const list = await waitFor<Proposal[]>(
+        (cb) => beto.repos.proposals.subscribe(groupId, cb),
+        (all) => seedOnly(all).length === total,
+      );
+      expect(seedOnly(list)).toHaveLength(total);
+      expect(new Set(seedOnly(list).map((p) => p.id)).size).toBe(total);
+    } finally {
+      await setRole('member');
+    }
   });
 });
