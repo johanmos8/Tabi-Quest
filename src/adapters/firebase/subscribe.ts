@@ -83,5 +83,25 @@ export function writeResult<T>(value: T, commit: Promise<void>): WriteResult<T> 
   return { value, committed };
 }
 
+/**
+ * Escritura idempotente (T-025): si el servidor la rechaza por permisos, se relee y, si lo que se quería
+ * ya está hecho (otra persona lo escribió primero, por ejemplo dos clientes que asientan la misma
+ * aprobación), se da por buena. Si no está hecho, el error sigue su curso.
+ */
+export function idempotentCommit(
+  commit: Promise<void>,
+  alreadyDone: () => Promise<boolean>,
+): Promise<void> {
+  return commit.catch(async (error: unknown) => {
+    if (
+      toDataError(error).code === 'permission-denied' &&
+      (await alreadyDone().catch(() => false))
+    ) {
+      return;
+    }
+    throw error;
+  });
+}
+
 /** Lo que el servidor guardó, con las marcas de tiempo pendientes estimadas mientras no hay red. */
 export const ESTIMATE = { serverTimestamps: 'estimate' } as const;

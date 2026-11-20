@@ -157,7 +157,7 @@ gantt
   ✅ Filtros combinables (ciudad, categoría, estado, autor), orden (puntaje, costo, fecha), costo en JPY + COP (USD opcional en Perfil). 🧪 Unit de filtros y orden; e2e: filtrar Kioto + Comida.
 
 - [ ] **T-025** Feed de aprobaciones y override del organizador · ⏱ 2 · 📎 PLAN-04.2, PLAN-04.5 · ⛓ T-021, T-022
-  ✅ El cliente que provoca la aprobación o el descarte escribe `feed/approved_{pid}` y `settledStatus` en un mismo batch (idempotente, PLAN-04.6); el organizador puede aprobar, descartar o reabrir con registro. 🧪 Integración: dos clientes que aprueban a la vez producen un solo evento. Incluye `feed/closed_{did}` de las decisiones (movido desde T-031).
+  ✅ El cliente que provoca la aprobación o el descarte escribe `feed/approved_{pid}` y `settledStatus` en un mismo batch (idempotente, PLAN-04.6); el organizador puede aprobar, descartar o reabrir con registro. 🧪 Integración: dos clientes que aprueban a la vez producen un solo evento. Incluye `feed/closed_{did}` de las decisiones (movido desde T-031). **Avance:** hecho en datos y reglas (`settle`, `setManualStatus`, `recordClosed`, `FeedRepository`); falta el hook que detecta la aprobación y llama a `settle` (con la UI de la wishlist).
 
 - [ ] **T-026** Itinerario de ejemplo como propuestas · ⏱ 3 · 📎 ITIN-08.1, ITIN-08.2, ITIN-08.4 · ⛓ T-020
   ✅ `content/seed-itinerary.json` con unas 45 actividades del Anexo A (título, ciudad, categoría, costo estimado, día sugerido, etiqueta "Del itinerario de ejemplo"); el organizador lo carga o lo elimina en bloque. 🧪 Unit: el JSON valida contra el schema (zod); integración: cargar dos veces no duplica.

@@ -38,6 +38,8 @@ function fakeRepositories() {
       update: vi.fn(() => written(undefined)),
       softDelete: vi.fn(() => written(undefined)),
       vote: vi.fn(() => written(undefined)),
+      settle: vi.fn(() => written(undefined)),
+      setManualStatus: vi.fn(() => written(undefined)),
     },
     decisions: {
       subscribe: vi.fn(emits([])),
@@ -45,6 +47,10 @@ function fakeRepositories() {
       vote: vi.fn(() => written(undefined)),
       closeEarly: vi.fn(() => written(undefined)),
       resolveTie: vi.fn(() => written(undefined)),
+      recordClosed: vi.fn(() => written(undefined)),
+    },
+    feed: {
+      subscribe: vi.fn(emits([])),
     },
   } as unknown as Repositories;
   return { repos, unsubscribe };
@@ -111,18 +117,26 @@ describe('createAppContainer', () => {
     await container.decisions.resolveTie('g1', 'd1', 'o2');
     expect(repos.decisions.closeEarly).toHaveBeenCalledWith('g1', 'd1');
     expect(repos.decisions.resolveTie).toHaveBeenCalledWith('g1', 'd1', 'o2');
+    const closedResult = { status: 'tie' as const, resultOptionId: null };
+    await container.decisions.recordClosed('g1', 'd1', closedResult);
+    await container.proposals.settle('g1', 'p1', 'approved');
+    await container.proposals.setManualStatus('g1', 'p1', 'ana', 'open');
+    expect(repos.decisions.recordClosed).toHaveBeenCalledWith('g1', 'd1', closedResult);
+    expect(repos.proposals.settle).toHaveBeenCalledWith('g1', 'p1', 'approved');
+    expect(repos.proposals.setManualStatus).toHaveBeenCalledWith('g1', 'p1', 'ana', 'open');
 
     const next = vi.fn();
     container.groups.subscribe('g1', { next });
     container.groups.subscribeMembers('g1', { next });
     container.proposals.subscribe('g1', { next });
     container.decisions.subscribe('g1', { next });
+    container.feed.subscribe('g1', { next });
     await flush();
 
     expect(repos.proposals.update).toHaveBeenCalledWith('g1', 'p1', draft);
     expect(repos.proposals.softDelete).toHaveBeenCalledWith('g1', 'p1');
     expect(repos.groups.subscribe).toHaveBeenCalledWith('g1', expect.anything());
-    expect(next.mock.calls).toEqual([[null], [[]], [[]], [[]]]);
+    expect(next.mock.calls).toEqual([[null], [[]], [[]], [[]], [[]]]);
   });
 
   it('si la carga falla, el error llega al suscriptor como DataError', async () => {

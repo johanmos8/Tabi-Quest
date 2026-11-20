@@ -3,6 +3,7 @@ import {
   deriveProposalStatus,
   majority,
   PROPOSAL_STATUS_LABEL,
+  settlementFor,
   sortProposals,
   tallyVotes,
   type DeriveStatusInput,
@@ -218,5 +219,28 @@ describe('PROPOSAL_STATUS_LABEL', () => {
       discarded: 'Descartada',
       'no-consensus': 'Sin consenso',
     });
+  });
+});
+
+describe('settlementFor (T-025, PLAN-04.6)', () => {
+  const input = (pattern: string, extra: Partial<DeriveStatusInput> = {}) => ({
+    votes: votesOf(pattern),
+    memberIds: SIX,
+    ...extra,
+  });
+
+  it('asienta "approved" o "discarded" cuando los votos lo deciden', () => {
+    expect(settlementFor(input('++++..'))).toBe('approved');
+    expect(settlementFor(input('----..'))).toBe('discarded');
+  });
+
+  it('no asienta abiertas ni sin consenso', () => {
+    expect(settlementFor(input('+++...'))).toBeNull();
+    expect(settlementFor(input('+++---'))).toBeNull();
+  });
+
+  it('no vuelve a asentar ni pisa el override del organizador', () => {
+    expect(settlementFor(input('++++..', { settledStatus: 'approved' }))).toBeNull();
+    expect(settlementFor(input('----..', { manualStatus: 'approved' }))).toBeNull();
   });
 });

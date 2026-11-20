@@ -77,3 +77,10 @@ export async function seedGroup(
     }
   });
 }
+
+/**
+ * "Hora del cliente" para los casos negativos que verifican `== request.time`. Va una hora en el pasado:
+ * el emulador corre en la misma máquina, y con `new Date()` a veces coincide en el mismo milisegundo con
+ * la hora del servidor y el test negativo pasaba al azar.
+ */
+export const clientTime = () => new Date(Date.now() - 60 * 60 * 1000);

@@ -52,6 +52,15 @@ export interface DecisionRepository {
    * existente. Si no había empate de verdad, la derivación ignora la elección.
    */
   resolveTie(groupId: string, decisionId: string, optionId: string): Promise<WriteResult<void>>;
+  /**
+   * Registra en el feed que la decisión se cerró (T-025, PLAN-08.3): `feed/closed_{did}`. Lo escribe
+   * cualquier miembro que detecte el cierre; idempotente como `ProposalRepository.settle`.
+   */
+  recordClosed(
+    groupId: string,
+    decisionId: string,
+    result: { status: 'closed' | 'tie'; resultOptionId: string | null },
+  ): Promise<WriteResult<void>>;
 }
 
 /** Valida `groups/{gid}/decisions/{did}`. */

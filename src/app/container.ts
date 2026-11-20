@@ -2,6 +2,7 @@ import type { Rates } from '@domain/money';
 import {
   lazySubscribe,
   type Decision,
+  type FeedEvent,
   type Group,
   type Member,
   type Proposal,
@@ -62,6 +63,10 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
         (await repos()).proposals.softDelete(groupId, proposalId),
       vote: async (groupId, proposalId, uid, vote) =>
         (await repos()).proposals.vote(groupId, proposalId, uid, vote),
+      settle: async (groupId, proposalId, status) =>
+        (await repos()).proposals.settle(groupId, proposalId, status),
+      setManualStatus: async (groupId, proposalId, uid, status) =>
+        (await repos()).proposals.setManualStatus(groupId, proposalId, uid, status),
     },
     decisions: {
       subscribe: (groupId, callbacks) =>
@@ -74,6 +79,12 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
         (await repos()).decisions.closeEarly(groupId, decisionId),
       resolveTie: async (groupId, decisionId, optionId) =>
         (await repos()).decisions.resolveTie(groupId, decisionId, optionId),
+      recordClosed: async (groupId, decisionId, result) =>
+        (await repos()).decisions.recordClosed(groupId, decisionId, result),
+    },
+    feed: {
+      subscribe: (groupId, callbacks) =>
+        lazy<FeedEvent[]>((r) => (cb) => r.feed.subscribe(groupId, cb), callbacks),
     },
   };
 }

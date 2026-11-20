@@ -2,17 +2,20 @@ import {
   collection,
   doc,
   FieldPath,
+  getDoc,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import { feedEventId, manualFeedEventId } from '@domain/feed';
 import { normalizeProposalDraft, type ProposalDraft } from '@domain/proposalDraft';
 import { DataError } from '@data/subscription';
 import { parseProposal, type ProposalRepository } from '@data/proposals';
-import { ESTIMATE, subscribeQuery, writeResult } from './subscribe';
+import { ESTIMATE, idempotentCommit, subscribeQuery, writeResult } from './subscribe';
 
 function validFields(draft: ProposalDraft) {
   const result = normalizeProposalDraft(draft);
@@ -22,9 +25,10 @@ function validFields(draft: ProposalDraft) {
   return result.value;
 }
 
-/** `ProposalRepository` sobre Firestore (T-019). Los mismos límites se repiten en firestore.rules. */
+/** `ProposalRepository` sobre Firestore (T-019, T-022, T-025). Los mismos límites se repiten en firestore.rules. */
 export function createFirestoreProposals(db: Firestore): ProposalRepository {
   const proposals = (groupId: string) => collection(db, 'groups', groupId, 'proposals');
+  const feed = (groupId: string) => collection(db, 'groups', groupId, 'feed');
 
   return {
     subscribe(groupId, callbacks) {
@@ -80,6 +84,51 @@ export function createFirestoreProposals(db: Firestore): ProposalRepository {
         updatedAt: serverTimestamp(),
       });
       return writeResult(undefined, write);
+    },
+
+    async settle(groupId, proposalId, status) {
+      if (status !== 'approved' && status !== 'discarded') {
+        throw new DataError('invalid-argument', `Resultado inválido: ${String(status)}`);
+      }
+      const ref = doc(proposals(groupId), proposalId);
+      const type = status === 'approved' ? 'proposal-approved' : 'proposal-discarded';
+      // Evento y resultado en un mismo batch: las reglas exigen que vayan juntos (design §4.1).
+      const batch = writeBatch(db);
+      batch.set(doc(feed(groupId), feedEventId(type, proposalId)), {
+        type,
+        refId: proposalId,
+        actorId: null,
+        at: serverTimestamp(),
+        data: {},
+      });
+      batch.update(ref, { settledStatus: status });
+      const commit = idempotentCommit(
+        batch.commit(),
+        async () => (await getDoc(ref)).data()?.settledStatus === status,
+      );
+      return writeResult(undefined, commit);
+    },
+
+    async setManualStatus(groupId, proposalId, uid, status) {
+      if (status !== null && status !== 'open' && status !== 'approved' && status !== 'discarded') {
+        throw new DataError('invalid-argument', `Estado inválido: ${String(status)}`);
+      }
+      const nonce = doc(feed(groupId)).id;
+      const batch = writeBatch(db);
+      batch.update(doc(proposals(groupId), proposalId), {
+        manualStatus: status,
+        manualBy: uid,
+        manualAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(feed(groupId), manualFeedEventId(proposalId, nonce)), {
+        type: 'proposal-manual',
+        refId: proposalId,
+        actorId: uid,
+        at: serverTimestamp(),
+        data: { manualStatus: status },
+      });
+      return writeResult(undefined, batch.commit());
     },
   };
 }

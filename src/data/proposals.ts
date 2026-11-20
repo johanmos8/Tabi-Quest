@@ -18,6 +18,9 @@ export interface Proposal extends ProposalFields {
   authorId: string;
   votes: Votes;
   manualStatus: ManualStatus | null;
+  /** Registro del override (PLAN-04.5): quién y cuándo. */
+  manualBy: string | null;
+  manualAt: number | null;
   settledStatus: SettledStatus | null;
   source: 'user' | 'seed';
   createdAt: number | null;
@@ -43,6 +46,22 @@ export interface ProposalRepository {
    * votan sin red al mismo tiempo nunca se pisan (design §5.2).
    */
   vote(groupId: string, proposalId: string, uid: string, vote: Vote): Promise<WriteResult<void>>;
+  /**
+   * Asienta el resultado (T-025, PLAN-04.6): `settledStatus` y el evento `feed/approved_{pid}` (o
+   * `discarded_{pid}`) en un mismo batch. Idempotente: si otra persona lo asentó igual al mismo tiempo, el
+   * servidor rechaza la segunda escritura y `committed` igual se resuelve (queda un solo evento).
+   */
+  settle(groupId: string, proposalId: string, status: SettledStatus): Promise<WriteResult<void>>;
+  /**
+   * Override del organizador (PLAN-04.5): aprueba, descarta o reabre (`open`), o vuelve al cálculo
+   * automático (`null`). Registra quién y cuándo en la propuesta y agrega un evento al feed.
+   */
+  setManualStatus(
+    groupId: string,
+    proposalId: string,
+    uid: string,
+    status: ManualStatus | null,
+  ): Promise<WriteResult<void>>;
 }
 
 const MANUAL: readonly ManualStatus[] = ['open', 'approved', 'discarded'];
@@ -75,6 +94,8 @@ export function parseProposal(id: string, data: unknown): Proposal | null {
     manualStatus: MANUAL.includes(d.manualStatus as ManualStatus)
       ? (d.manualStatus as ManualStatus)
       : null,
+    manualBy: typeof d.manualBy === 'string' ? d.manualBy : null,
+    manualAt: toMillis(d.manualAt),
     settledStatus: SETTLED.includes(d.settledStatus as SettledStatus)
       ? (d.settledStatus as SettledStatus)
       : null,

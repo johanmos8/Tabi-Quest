@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   FieldPath,
+  getDoc,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -9,13 +10,15 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { normalizeDecisionDraft } from '@domain/decisions';
+import { feedEventId } from '@domain/feed';
 import { DataError } from '@data/subscription';
 import { parseDecision, type DecisionRepository } from '@data/decisions';
-import { ESTIMATE, subscribeQuery, writeResult } from './subscribe';
+import { ESTIMATE, idempotentCommit, subscribeQuery, writeResult } from './subscribe';
 
-/** `DecisionRepository` sobre Firestore (T-029). Los mismos límites se repiten en firestore.rules. */
+/** `DecisionRepository` sobre Firestore (T-029, T-031, T-025). Límites repetidos en firestore.rules. */
 export function createFirestoreDecisions(db: Firestore): DecisionRepository {
   const decisions = (groupId: string) => collection(db, 'groups', groupId, 'decisions');
+  const feed = (groupId: string) => collection(db, 'groups', groupId, 'feed');
 
   return {
     subscribe(groupId, callbacks) {
@@ -69,6 +72,26 @@ export function createFirestoreDecisions(db: Firestore): DecisionRepository {
       }
       const write = updateDoc(doc(decisions(groupId), decisionId), { resultOptionId: optionId });
       return writeResult(undefined, write);
+    },
+
+    async recordClosed(groupId, decisionId, result) {
+      if (result.status !== 'closed' && result.status !== 'tie') {
+        throw new DataError(
+          'invalid-argument',
+          `Estado de cierre inválido: ${String(result.status)}`,
+        );
+      }
+      const ref = doc(feed(groupId), feedEventId('decision-closed', decisionId));
+      const write = setDoc(ref, {
+        type: 'decision-closed',
+        refId: decisionId,
+        actorId: null,
+        at: serverTimestamp(),
+        data: { status: result.status, resultOptionId: result.resultOptionId },
+      });
+      // Si otro miembro lo registró primero, el servidor rechaza este y basta con que exista.
+      const commit = idempotentCommit(write, async () => (await getDoc(ref)).exists());
+      return writeResult(undefined, commit);
     },
   };
 }

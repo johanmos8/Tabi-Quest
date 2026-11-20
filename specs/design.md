@@ -401,7 +401,8 @@ groups/{gid}                      name, inviteCode, memberCount, ownerIds[],
                                   settings{ majority, guestsEnabled },
                                   trip{ startDate?, durationDays, cityIds[], planningRate? }
 groups/{gid}/members/{uid}        role: owner|member|guest, nickname, avatarId, joinedAt, status
-groups/{gid}/proposals/{pid}      ... votes{ uid: -1|0|1 }, manualStatus?, settledStatus?, source: user|seed
+groups/{gid}/proposals/{pid}      ... votes{ uid: -1|0|1 }, manualStatus?, manualBy?, manualAt?, settledStatus?,
+                                  source: user|seed
 groups/{gid}/proposals/{pid}/comments/{cid}
 groups/{gid}/decisions/{did}      ... votes{ uid: [optionId] }, closesAt, closedAt?, resultOptionId?
 groups/{gid}/days/{dayId}         index, cityId, dayVotes{ uid: timestamp }, contentChangedAt
@@ -416,7 +417,8 @@ groups/{gid}/completions/{missionId_uid}
 groups/{gid}/stats/{uid}          xp (solo del viaje), achievements{ id: unlockedAt }, hidden
                                   (la XP de la preparación no se guarda: se deriva, §6.1)
 groups/{gid}/log/{eid}
-groups/{gid}/feed/{eventId}       ids deterministas: 'approved_{pid}', 'closed_{did}'
+groups/{gid}/feed/{eventId}       type, refId, actorId|null, at, data{…}; ids deterministas 'approved_{pid}',
+                                  'discarded_{pid}', 'closed_{did}'; overrides: 'manual_{pid}_{nonce}'
 groups/{gid}/history/{hid}        itinerario: actor, activityId, from, to, at
 groups/{gid}/phrases/{id}         frases propias (las base vienen empaquetadas)
 groups/{gid}/sent/{reminderKey}   dedupe de notificaciones (solo Admin)
@@ -505,12 +507,14 @@ match /users/{uid}/{document=**} { allow read, write: if request.auth.uid == uid
 
 > La versión completa vive en `firestore.rules` y cada regla tiene tests en el emulador (§11). Las reglas por entidad (reservas, días, actividades…) siguen el mismo patrón `canWrite` + validación de tipos.
 >
-> **Implementado (v0.2, T-014, T-015, T-019, T-022, T-029 y T-031)** y probado con 139 tests de emulador, más pruebas de mutación sobre autoría, votos, `settledStatus`, el tope de 12 miembros, el voto tardío y el cierre y desempate de decisiones. Diferencias con el núcleo de arriba:
+> **Implementado (v0.2, T-014, T-015, T-019, T-022, T-025, T-029 y T-031)** y probado con 161 tests de emulador, más pruebas de mutación sobre autoría, votos, `settledStatus`, el tope de 12 miembros, el voto tardío, el cierre y desempate de decisiones y el emparejamiento del feed. Diferencias con el núcleo de arriba:
 > - **Crear grupo:** `create` de `groups/{gid}` exige en el mismo batch el miembro `owner` y la entrada de `inviteCodes` (`getAfter`); el miembro `owner` solo se crea si el grupo aún no existe. Valida tipos, tamaños, formato del código y `createdAt == request.time`.
 > - **Propuestas:** validan campos con los mismos límites que `src/domain/proposalDraft.ts`; nacen con el voto del autor y nada más; las ediciones exigen `updatedAt == request.time`; `settledStatus` se escribe una sola vez; `delete` siempre negado (borrado lógico).
 > - **Unirse con código (T-015):** la regla de unión de arriba pedía `memberCount < 12`, pero quien se une también debe incrementar `memberCount` en el mismo batch y el `update` del grupo solo lo permitía al organizador. Se resolvió con dos caminos que solo valen juntos: el miembro nuevo (`role == 'member'`, con el código vigente guardado en `inviteCode`, grupo por debajo de 12 y `getAfter(grupo).memberCount == memberCount + 1`) y el `update` del grupo (solo `memberCount` + 1, de alguien que aún no era miembro y cuyo miembro nuevo existe después del batch). `GroupRepository.join` necesita red para consultar `inviteCodes`; si la persona ya era miembro no escribe nada, para que abrir el link dos veces no falle.
 > - **Decisiones (T-029):** `options` se guarda como mapa `{o1: texto, …}` (no como lista de objetos) porque las reglas no pueden recorrer listas, pero sí verificar `options.keys().hasAll(voto)`; el orden sale del número del id. El voto (`votes.{uid}`, lista) se acepta solo antes de `closesAt` según la hora del servidor y si `closedAt == null`; una sola opción si `multi == false`; sin repetir. El estado (abierta, cerrada, empate) se deriva con `deriveDecisionResult` y el tablero (abiertas, por resolver, "Decidido") con `buildDecisionBoard` (`src/domain/decisions.ts`).
 > - **Cierre y desempate (T-031):** solo el organizador. Cerrar antes de tiempo: una vez, con la hora del servidor, antes de `closesAt` y con `votes.size() >= memberCount`. Desempatar: una vez, con la decisión cerrada y una opción existente. Las reglas no pueden contar votos por opción, así que **la derivación solo respeta `resultOptionId` si de verdad hay empate y la opción está entre las empatadas** (con ganadora clara, gana la ganadora). Límite pendiente para ACC-05: `memberCount` incluye a los invitados, que no votan; cuando existan, el cierre anticipado necesitará un contador de votantes.
+> - **Feed (T-025):** solo se crea. `settledStatus` exige `existsAfter` de su evento (`approved_{pid}` o `discarded_{pid}`) y el evento exige `getAfter` de la propuesta asentada con ese valor: van juntos o no va ninguno. Los automáticos no llevan actor. Si dos clientes asientan a la vez, el segundo batch choca y `ProposalRepository.settle` lo da por bueno tras releer (`idempotentCommit`); queda un solo evento. El override del organizador exige `manualBy == uid` y `manualAt == request.time` (PLAN-04.5) y deja un evento `manual_{pid}_{nonce}`. `closed_{did}` solo se crea si la decisión de verdad cerró (fecha o `closedAt`).
+> - **Tests de reglas y la hora:** los casos negativos que comparan con `request.time` usan una hora del cliente claramente pasada (`clientTime()` en `tests/rules/helpers.ts`) y las siembras usan fechas pasadas: con `new Date()` el emulador, en la misma máquina, a veces coincidía en el mismo milisegundo y los tests eran intermitentes.
 > - **Límite conocido:** las reglas no pueden derivar el estado de una propuesta, así que confían en que el cliente escriba `settledStatus` bien; entre amigos es aceptable y el organizador corrige con `manualStatus`.
 
 **Excepción a "votar a nombre de otros":** marcar "lo hicimos todos" (GAME-03.3) crea las `completions` de otros jugadores. Se permite si el documento lleva `markedBy == auth.uid` y el jugador destino puede deshacerlo en 24 h.

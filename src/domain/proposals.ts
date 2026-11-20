@@ -104,6 +104,17 @@ export function deriveProposalStatus(input: DeriveStatusInput): ProposalStatus {
   return 'open';
 }
 
+/**
+ * ¿Hay que asentar el resultado ahora? (T-025, PLAN-04.6). Devuelve `approved` o `discarded` solo si los
+ * votos de los miembros actuales lo deciden y nadie lo asentó todavía ni hay un override del organizador.
+ * El cliente que lo detecta escribe `settledStatus` y el evento del feed en un mismo batch.
+ */
+export function settlementFor(input: DeriveStatusInput): SettledStatus | null {
+  if (input.manualStatus || input.settledStatus) return null;
+  const status = deriveProposalStatus(input);
+  return status === 'approved' || status === 'discarded' ? status : null;
+}
+
 export interface SortableProposal {
   id: string;
   votes: Votes;

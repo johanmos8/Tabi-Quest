@@ -11,6 +11,9 @@ service cloud.firestore {
     function groupPath(gid) { return /databases/$(database)/documents/groups/$(gid); }
     function memberPath(gid, uid) { return /databases/$(database)/documents/groups/$(gid)/members/$(uid); }
     function invitePath(code) { return /databases/$(database)/documents/inviteCodes/$(code); }
+    function feedPath(gid, eventId) { return /databases/$(database)/documents/groups/$(gid)/feed/$(eventId); }
+    function proposalPath(gid, pid) { return /databases/$(database)/documents/groups/$(gid)/proposals/$(pid); }
+    function decisionPath(gid, did) { return /databases/$(database)/documents/groups/$(gid)/decisions/$(did); }
 
     function member(gid) { return signedIn() && exists(memberPath(gid, me())); }
     function role(gid) { return get(memberPath(gid, me())).data.role; }
@@ -143,15 +146,25 @@ service cloud.firestore {
       // PLAN-04.6: cualquier miembro asienta el resultado una sola vez (design §3.2). Las reglas no pueden
       // derivar el estado; entre amigos se confía en la derivación del cliente y el organizador corrige con
       // manualStatus.
-      function isSettle() {
+      // T-025: además, el evento del feed (approved_{pid} o discarded_{pid}) debe existir al final del mismo
+      // batch. Así resultado y evento siempre van juntos.
+      function isSettle(pid) {
         return onlyChanged(['settledStatus'])
           && resource.data.settledStatus == null
-          && incoming().settledStatus in ['approved', 'discarded'];
+          && incoming().settledStatus in ['approved', 'discarded']
+          && existsAfter(feedPath(gid, (incoming().settledStatus == 'approved' ? 'approved_' : 'discarded_') + pid));
       }
       function isEdit(extraKeys) {
         return onlyChanged(editableFields().concat(extraKeys))
           && incoming().updatedAt == request.time
           && validProposalFields(incoming());
+      }
+      // PLAN-04.5 (T-025): el override del organizador queda registrado con quién y cuándo.
+      function isManualOverride() {
+        return isEdit(['manualStatus', 'manualBy', 'manualAt'])
+          && (incoming().manualStatus == null || incoming().manualStatus in ['open', 'approved', 'discarded'])
+          && incoming().manualBy == me()
+          && incoming().manualAt == request.time;
       }
 
       match /proposals/{pid} {
@@ -159,10 +172,9 @@ service cloud.firestore {
         allow create: if canWrite(gid) && validNewProposal(incoming());
         allow update: if canWrite(gid) && (
              isOwnVote()
-          || isSettle()
+          || isSettle(pid)
           || (resource.data.authorId == me() && isEdit([]))
-          || (isOwner(gid) && isEdit(['manualStatus'])
-              && (incoming().manualStatus == null || incoming().manualStatus in ['open', 'approved', 'discarded']))
+          || (isOwner(gid) && isManualOverride())
         );
         // Solo borrado lógico (deletedAt): una edición offline tardía no la "resucita".
         allow delete: if false;
@@ -237,6 +249,53 @@ service cloud.firestore {
         allow update: if (canWrite(gid) && isDecisionVote())
           || (isOwner(gid) && (isCloseEarly() || isResolveTie()));
         allow delete: if false;
+      }
+
+      // -------------------------------------------------------------- feed (T-025)
+      // Solo se crean. Los automáticos tienen id determinista (approved_, discarded_, closed_): si dos
+      // clientes detectan lo mismo, el segundo choca con el primero y el servidor se queda con uno.
+      // Cada evento debe ser coherente con el documento al que se refiere.
+      function validFeedShape(event) {
+        return event.keys().hasOnly(['type', 'refId', 'actorId', 'at', 'data'])
+          && event.keys().hasAll(['type', 'refId', 'actorId', 'at', 'data'])
+          && event.refId is string
+          && event.at == request.time
+          && event.data is map;
+      }
+      function isSettleEvent(eventId, event) {
+        return event.actorId == null
+          && event.data.size() == 0
+          && ((event.type == 'proposal-approved' && eventId == 'approved_' + event.refId
+               && getAfter(proposalPath(gid, event.refId)).data.settledStatus == 'approved')
+              || (event.type == 'proposal-discarded' && eventId == 'discarded_' + event.refId
+                  && getAfter(proposalPath(gid, event.refId)).data.settledStatus == 'discarded'));
+      }
+      function isManualEvent(eventId, event) {
+        return event.type == 'proposal-manual'
+          && isOwner(gid)
+          && event.actorId == me()
+          && eventId.matches('manual_' + event.refId + '_[A-Za-z0-9]+')
+          && event.data.keys().hasOnly(['manualStatus'])
+          && getAfter(proposalPath(gid, event.refId)).data.manualStatus == event.data.manualStatus
+          && getAfter(proposalPath(gid, event.refId)).data.manualAt == request.time;
+      }
+      function isClosedEvent(eventId, event) {
+        return event.type == 'decision-closed'
+          && eventId == 'closed_' + event.refId
+          && event.actorId == null
+          && event.data.keys().hasOnly(['status', 'resultOptionId'])
+          && event.data.status in ['closed', 'tie']
+          && (request.time >= get(decisionPath(gid, event.refId)).data.closesAt
+              || get(decisionPath(gid, event.refId)).data.closedAt != null);
+      }
+
+      match /feed/{eventId} {
+        allow read: if member(gid);
+        allow create: if canWrite(gid) && validFeedShape(incoming())
+          && (isSettleEvent(eventId, incoming())
+              || isManualEvent(eventId, incoming())
+              || isClosedEvent(eventId, incoming()));
+        allow update, delete: if false;
       }
     }
 

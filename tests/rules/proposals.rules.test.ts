@@ -4,7 +4,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import { rulesEnv, seedGroup, serverTime } from './helpers';
+import { clientTime, rulesEnv, seedGroup, serverTime } from './helpers';
 
 /**
  * T-019 · PLAN-01, PLAN-03, PLAN-04.6, design §3.2 y §4.1. Grupo de prueba: ana (organizadora),
@@ -47,9 +47,18 @@ function newProposal(authorId: string, overrides: Record<string, unknown> = {}) 
   };
 }
 
+/**
+ * Siembra con fechas claramente en el pasado: si se sembrara con la hora del servidor, una edición
+ * inmediata "sin updatedAt" podría caer en el mismo milisegundo y coincidir con request.time, y el test
+ * negativo pasaría o fallaría al azar (pasó: era intermitente).
+ */
 async function seedProposal(overrides: Record<string, unknown> = {}) {
+  const past = new Date(Date.now() - 60 * 60 * 1000);
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(PATH).set(newProposal('beto', overrides));
+    await ctx
+      .firestore()
+      .doc(PATH)
+      .set(newProposal('beto', { createdAt: past, updatedAt: past, ...overrides }));
   });
 }
 
@@ -79,7 +88,7 @@ describe('crear propuestas', () => {
     ['con costo negativo', 'beto', { costJpy: -1 }],
     ['con costo con decimales', 'beto', { costJpy: 10.5 }],
     ['con un link que no es http(s)', 'beto', { link: 'javascript:alert(1)' }],
-    ['con fecha del cliente', 'beto', { createdAt: new Date() }],
+    ['con fecha del cliente', 'beto', { createdAt: clientTime() }],
     ['ya asentada como aprobada', 'beto', { settledStatus: 'approved' }],
     ['con estado manual', 'beto', { manualStatus: 'approved' }],
     ['ya borrada', 'beto', { deletedAt: serverTime() }],
@@ -155,15 +164,49 @@ describe('editar y borrar', () => {
     await assertFails(db('eva').doc(PATH).update({ title: 'Mía', updatedAt: serverTime() }));
   });
 
-  it('la organizadora edita cualquiera y fija el estado manual (PLAN-04.5)', async () => {
-    await assertSucceeds(
-      db('ana').doc(PATH).update({ manualStatus: 'approved', updatedAt: serverTime() }),
-    );
-    await assertSucceeds(
-      db('ana').doc(PATH).update({ manualStatus: null, updatedAt: serverTime() }),
+  it('la organizadora fija el estado manual con registro de quién y cuándo (PLAN-04.5)', async () => {
+    const override = (extra: Record<string, unknown>) => ({
+      manualStatus: 'approved',
+      manualBy: 'ana',
+      manualAt: serverTime(),
+      updatedAt: serverTime(),
+      ...extra,
+    });
+    // Primero los negativos, sobre el documento recién sembrado (sin manualBy previo): cada uno cambia
+    // una sola cosa respecto del válido. Si corrieran después de un override válido, el manualBy anterior
+    // se conservaría y el caso "sin registro" pasaría por la razón equivocada.
+    await assertFails(
+      db('ana')
+        .doc(PATH)
+        .update(override({ manualStatus: 'quizás' })),
     );
     await assertFails(
-      db('ana').doc(PATH).update({ manualStatus: 'quizás', updatedAt: serverTime() }),
+      db('ana')
+        .doc(PATH)
+        .update(override({ manualBy: 'beto' })),
+    );
+    await assertFails(
+      db('ana')
+        .doc(PATH)
+        .update(override({ manualAt: clientTime() })),
+    );
+    const withoutActor = {
+      manualStatus: 'approved',
+      manualAt: serverTime(),
+      updatedAt: serverTime(),
+    };
+    await assertFails(db('ana').doc(PATH).update(withoutActor));
+
+    await assertSucceeds(db('ana').doc(PATH).update(override({})));
+    await assertSucceeds(
+      db('ana')
+        .doc(PATH)
+        .update(override({ manualStatus: null })),
+    );
+    await assertSucceeds(
+      db('ana')
+        .doc(PATH)
+        .update(override({ manualStatus: 'open' })),
     );
   });
 
@@ -176,21 +219,45 @@ describe('editar y borrar', () => {
   });
 });
 
-describe('asentar el resultado (PLAN-04.6)', () => {
+describe('asentar el resultado (PLAN-04.6, T-025)', () => {
   beforeEach(() => seedProposal());
 
-  it('cualquier miembro lo asienta una sola vez', async () => {
-    await assertSucceeds(db('eva').doc(PATH).update({ settledStatus: 'approved' }));
-    await assertFails(db('beto').doc(PATH).update({ settledStatus: 'discarded' }));
-    await assertFails(db('beto').doc(PATH).update({ settledStatus: null }));
+  /** Lo que hace ProposalRepository.settle: evento del feed + settledStatus, en un batch. */
+  function settle(uid: string, status: string, opts: { eventId?: string; extra?: object } = {}) {
+    const store = db(uid);
+    const batch = store.batch();
+    const type = status === 'approved' ? 'proposal-approved' : 'proposal-discarded';
+    batch.set(store.doc(`groups/g1/feed/${opts.eventId ?? `${status}_p1`}`), {
+      type,
+      refId: 'p1',
+      actorId: null,
+      at: serverTime(),
+      data: {},
+    });
+    batch.update(store.doc(PATH), { settledStatus: status, ...opts.extra });
+    return batch.commit();
+  }
+
+  it('cualquier miembro lo asienta con su evento, una sola vez', async () => {
+    await assertSucceeds(settle('eva', 'approved'));
+    await assertFails(settle('beto', 'discarded'));
+  });
+
+  it('sin el evento del feed en el mismo batch, no', async () => {
+    await assertFails(db('eva').doc(PATH).update({ settledStatus: 'approved' }));
+  });
+
+  it('con el evento equivocado (otro resultado u otro id), no', async () => {
+    await assertFails(settle('eva', 'approved', { eventId: 'discarded_p1' }));
+    await assertFails(settle('eva', 'approved', { eventId: 'approved_otra' }));
   });
 
   it('solo con "approved" o "discarded", y sin colar otros cambios', async () => {
     await assertFails(db('eva').doc(PATH).update({ settledStatus: 'open' }));
-    await assertFails(db('eva').doc(PATH).update({ settledStatus: 'approved', 'votes.eva': 1 }));
+    await assertFails(settle('eva', 'approved', { extra: { 'votes.eva': 1 } }));
   });
 
   it('un invitado no lo asienta', async () => {
-    await assertFails(db('carlos').doc(PATH).update({ settledStatus: 'approved' }));
+    await assertFails(settle('carlos', 'approved'));
   });
 });

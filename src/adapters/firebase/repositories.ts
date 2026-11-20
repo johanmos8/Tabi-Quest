@@ -2,6 +2,7 @@ import { doc } from 'firebase/firestore';
 import { parseRates, type Repositories } from '@data/index';
 import { readFirebaseConfig, type FirebaseEnv } from './config';
 import { createFirestoreDecisions } from './decisions';
+import { createFirestoreFeed } from './feed';
 import { createFirestoreGroups } from './groups';
 import { initFirebase, type FirebaseServices, type InitOptions } from './init';
 import { createFirestoreProposals } from './proposals';
@@ -17,6 +18,7 @@ export function createFirebaseRepositories({ db }: Pick<FirebaseServices, 'db'>)
     groups: createFirestoreGroups(db),
     proposals: createFirestoreProposals(db),
     decisions: createFirestoreDecisions(db),
+    feed: createFirestoreFeed(db),
   };
 }
 

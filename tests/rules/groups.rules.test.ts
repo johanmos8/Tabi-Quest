@@ -4,7 +4,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { groupDoc, memberDoc, rulesEnv, seedGroup } from './helpers';
+import { groupDoc, memberDoc, clientTime, rulesEnv, seedGroup } from './helpers';
 
 /** T-014 · ACC-01, NFR-07: crear grupo, leerlo solo si eres miembro y códigos de invitación. */
 let env: RulesTestEnvironment;
@@ -67,7 +67,7 @@ describe('crear grupo (T-014)', () => {
     ['con otros dueños', { group: { ownerIds: ['ana', 'beto'] } }],
     ['con memberCount distinto de 1', { group: { memberCount: 2 } }],
     ['con un código con caracteres ambiguos', { code: 'K7MPQO', group: { inviteCode: 'K7MPQO' } }],
-    ['con fecha del cliente en vez del servidor', { group: { createdAt: new Date() } }],
+    ['con fecha del cliente en vez del servidor', { group: { createdAt: clientTime() } }],
     ['con un nombre vacío', { group: { name: '' } }],
     ['con un nombre de más de 40 caracteres', { group: { name: 'a'.repeat(41) } }],
     ['con campos extra', { group: { admin: true } }],
@@ -113,7 +113,7 @@ describe('editar grupo y miembros', () => {
     const ana = env.authenticatedContext('ana').firestore();
     await assertFails(ana.doc('groups/g1').update({ ownerIds: ['ana', 'beto'] }));
     await assertFails(ana.doc('groups/g1').update({ memberCount: 3 }));
-    await assertFails(ana.doc('groups/g1').update({ createdAt: new Date() }));
+    await assertFails(ana.doc('groups/g1').update({ createdAt: clientTime() }));
   });
 
   it('cambiar el código exige la nueva entrada de inviteCodes en el mismo batch', async () => {

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseGroup, parseMember } from './groups';
 import { parseDecision } from './decisions';
+import { parseFeedEvent } from './feed';
 import { parseProposal } from './proposals';
 import { toMillis } from './subscription';
 
@@ -126,6 +127,8 @@ describe('parseProposal', () => {
       note: 'Temprano',
       votes: { beto: 1, eva: -1, ana: 0 },
       manualStatus: 'approved',
+      manualBy: null,
+      manualAt: null,
       settledStatus: 'discarded',
       source: 'seed',
       createdAt: 10,
@@ -229,5 +232,58 @@ describe('parseDecision', () => {
     ['con menos de dos opciones válidas', { ...valid, options: { o1: 'Tokio', x: 'y' } }],
   ])('rechaza %s', (_name, data) => {
     expect(parseDecision('d1', data)).toBeNull();
+  });
+});
+
+describe('parseFeedEvent (T-025)', () => {
+  it('lee un evento y descarta datos que no son texto', () => {
+    expect(
+      parseFeedEvent('closed_d1', {
+        type: 'decision-closed',
+        refId: 'd1',
+        actorId: null,
+        at: ts(7),
+        data: { status: 'closed', resultOptionId: null, raro: 3 },
+      }),
+    ).toEqual({
+      id: 'closed_d1',
+      type: 'decision-closed',
+      refId: 'd1',
+      actorId: null,
+      at: 7,
+      data: { status: 'closed', resultOptionId: null },
+    });
+  });
+
+  it('acepta actor y datos ausentes', () => {
+    expect(
+      parseFeedEvent('m', { type: 'proposal-manual', refId: 'p1', actorId: 'ana', data: null }),
+    ).toMatchObject({ actorId: 'ana', data: {}, at: null });
+  });
+
+  it.each([
+    ['null', null],
+    ['tipo desconocido', { type: 'otro', refId: 'x' }],
+    ['sin refId', { type: 'decision-closed' }],
+  ])('rechaza %s', (_name, data) => {
+    expect(parseFeedEvent('e', data)).toBeNull();
+  });
+});
+
+describe('parseProposal · registro del override (T-025)', () => {
+  it('lee quién y cuándo', () => {
+    const p = parseProposal('p1', {
+      authorId: 'beto',
+      title: 'X',
+      category: 'food',
+      manualStatus: 'open',
+      manualBy: 'ana',
+      manualAt: ts(9),
+    });
+    expect(p).toMatchObject({ manualStatus: 'open', manualBy: 'ana', manualAt: 9 });
+    expect(parseProposal('p2', { authorId: 'b', title: 'Y', category: 'food' })).toMatchObject({
+      manualBy: null,
+      manualAt: null,
+    });
   });
 });

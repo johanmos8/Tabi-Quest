@@ -6,7 +6,7 @@ import {
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import { rulesEnv, seedGroup, serverTime } from './helpers';
+import { clientTime, rulesEnv, seedGroup, serverTime } from './helpers';
 
 /**
  * T-029 · PLAN-08.1, 08.3, design §5.2. Grupo: ana (organizadora), beto y eva (miembros), carlos
@@ -211,7 +211,7 @@ describe('cierre anticipado del organizador (PLAN-08.5)', () => {
 
   it('solo con la hora del servidor', async () => {
     await seedDecision({ votes: allVoted });
-    await assertFails(db('ana').doc(PATH).update({ closedAt: new Date() }));
+    await assertFails(db('ana').doc(PATH).update({ closedAt: clientTime() }));
   });
 
   it('una sola vez', async () => {

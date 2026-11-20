@@ -102,13 +102,15 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-015 (parcial: reglas de unirse y `GroupRepository.join`; falta `/join/:code`) y T-022 (parcial:
   `ProposalRepository.vote`; faltan los botones). En los tests negativos de reglas, cambiar UNA sola cosa
   respecto del caso válido: dos tests "pasaban" porque los rechazaba otra regla (lo destapó la mutación).
-- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones` y `t-031-cierre-empate`
+- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate` y `t-025-feed`
   (encadenadas sobre `chore/fundaciones-m1a`, que sí está en GitHub sin PR).
 - T-029 decisiones (`src/domain/decisions.ts`, `DecisionRepository`, reglas): opciones como mapa `o1…o10`;
   voto solo antes de `closesAt` (hora del servidor). T-031 (parcial): cierre anticipado y desempate del
   organizador; `resultOptionId` solo cuenta si hay empate real. Falta la pestaña "Decidido" y el toast.
 - Pendiente de Johan: resto de T-001 (proyecto Firebase con ID `tabi-quest` o similar, `.firebaserc`,
   `.env.local`), ver `docs/setup.md`. El repo de GitHub ya existe.
-- Siguiente sin login: T-025 feed (aprobaciones con `settledStatus` y `feed/closed_{did}`),
+- T-025 feed (datos y reglas): `settle` idempotente, override con registro, `recordClosed`, `FeedRepository`.
+  En tests de reglas usar `clientTime()` (hora pasada) para "fecha del cliente" y sembrar con fechas pasadas.
+- Siguiente sin login:
   T-026 itinerario de ejemplo como propuestas (JSON + carga). Las pantallas esperan T-006 → T-012.
 - Meta M1a "wishlist votable": 20-dic-2026.

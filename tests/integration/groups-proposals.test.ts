@@ -9,6 +9,7 @@ import { createFirebaseRepositories } from '../../src/adapters/firebase/reposito
 import { deriveDecisionResult } from '../../src/domain/decisions';
 import type {
   Decision,
+  FeedEvent,
   Group,
   Member,
   Proposal,
@@ -473,5 +474,128 @@ describe('cierre y desempate de decisiones (T-031)', () => {
     await expect(ana.repos.decisions.resolveTie(groupId, 'x', 'o11')).rejects.toMatchObject({
       code: 'invalid-argument',
     });
+  });
+});
+
+describe('feed: asentar, override y cierre (T-025)', () => {
+  it('dos clientes que aprueban a la vez producen un solo evento, y ninguno ve error', async () => {
+    const created = await ana.repos.proposals.create(groupId, ana.uid, {
+      title: 'teamLab Planets',
+      category: 'experience',
+      cityId: 'tokyo',
+    });
+    await created.committed;
+    const id = created.value.id;
+
+    // Los dos detectan la aprobación y la asientan "a la vez".
+    const [a, b] = await Promise.all([
+      ana.repos.proposals.settle(groupId, id, 'approved'),
+      beto.repos.proposals.settle(groupId, id, 'approved'),
+    ]);
+    await Promise.all([a.committed, b.committed]);
+
+    const feed = await waitFor<FeedEvent[]>(
+      (cb) => beto.repos.feed.subscribe(groupId, cb),
+      (events) => events.some((e) => e.refId === id),
+    );
+    expect(feed.filter((e) => e.refId === id)).toEqual([
+      expect.objectContaining({ id: `approved_${id}`, type: 'proposal-approved', actorId: null }),
+    ]);
+    const list = await waitFor<Proposal[]>(
+      (cb) => ana.repos.proposals.subscribe(groupId, cb),
+      (all) => all.find((p) => p.id === id)?.settledStatus === 'approved',
+    );
+    expect(list.find((p) => p.id === id)?.settledStatus).toBe('approved');
+  });
+
+  it('asentar el resultado contrario después sí falla (no se cambia lo ya asentado)', async () => {
+    const created = await beto.repos.proposals.create(groupId, beto.uid, {
+      title: 'Ichiran',
+      category: 'food',
+    });
+    await created.committed;
+    await (
+      await ana.repos.proposals.settle(groupId, created.value.id, 'approved')
+    ).committed;
+    const contrary = await beto.repos.proposals.settle(groupId, created.value.id, 'discarded');
+    await expect(contrary.committed).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('el override de la organizadora queda registrado en la propuesta y en el feed', async () => {
+    const created = await beto.repos.proposals.create(groupId, beto.uid, {
+      title: 'Universal Studios',
+      category: 'experience',
+      cityId: 'osaka',
+    });
+    await created.committed;
+    const id = created.value.id;
+    await (
+      await ana.repos.proposals.setManualStatus(groupId, id, ana.uid, 'approved')
+    ).committed;
+
+    const list = await waitFor<Proposal[]>(
+      (cb) => beto.repos.proposals.subscribe(groupId, cb),
+      (all) => all.find((p) => p.id === id)?.manualStatus === 'approved',
+    );
+    expect(list.find((p) => p.id === id)).toMatchObject({ manualBy: ana.uid });
+    expect(list.find((p) => p.id === id)?.manualAt).not.toBeNull();
+    const feed = await waitFor<FeedEvent[]>(
+      (cb) => beto.repos.feed.subscribe(groupId, cb),
+      (events) => events.some((e) => e.refId === id && e.type === 'proposal-manual'),
+    );
+    expect(feed.find((e) => e.refId === id)).toMatchObject({
+      actorId: ana.uid,
+      data: { manualStatus: 'approved' },
+    });
+
+    // Un miembro que no es organizador no puede.
+    const forged = await beto.repos.proposals.setManualStatus(groupId, id, beto.uid, 'discarded');
+    await expect(forged.committed).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('el cierre de una decisión se registra una sola vez aunque lo intenten dos', async () => {
+    const created = await ana.repos.decisions.create(groupId, ana.uid, {
+      question: '¿Hotel fijo o moverse?',
+      options: ['Fijo', 'Moverse'],
+      multi: false,
+      closesAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      kind: 'lodging',
+    });
+    await created.committed;
+    const id = created.value.id;
+    await (
+      await ana.repos.decisions.vote(groupId, id, ana.uid, ['o1'])
+    ).committed;
+    await (
+      await beto.repos.decisions.vote(groupId, id, beto.uid, ['o1'])
+    ).committed;
+
+    // Abierta: el registro del cierre se rechaza.
+    const early = await beto.repos.decisions.recordClosed(groupId, id, {
+      status: 'closed',
+      resultOptionId: 'o1',
+    });
+    await expect(early.committed).rejects.toMatchObject({ code: 'permission-denied' });
+
+    await (
+      await ana.repos.decisions.closeEarly(groupId, id)
+    ).committed;
+    const result = { status: 'closed' as const, resultOptionId: 'o1' };
+    const [a, b] = await Promise.all([
+      ana.repos.decisions.recordClosed(groupId, id, result),
+      beto.repos.decisions.recordClosed(groupId, id, result),
+    ]);
+    await Promise.all([a.committed, b.committed]);
+
+    const feed = await waitFor<FeedEvent[]>(
+      (cb) => ana.repos.feed.subscribe(groupId, cb),
+      (events) => events.some((e) => e.refId === id),
+    );
+    expect(feed.filter((e) => e.refId === id)).toEqual([
+      expect.objectContaining({
+        id: `closed_${id}`,
+        data: { status: 'closed', resultOptionId: 'o1' },
+      }),
+    ]);
   });
 });
