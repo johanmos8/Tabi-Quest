@@ -121,6 +121,7 @@ gantt
 
 - [ ] **T-013** Onboarding: apodo y avatar · ⏱ 2 · 📎 ACC-03.3, SKIN-04 · ⛓ T-012
   ✅ Apodo de 2–20 caracteres; 12 avatares SVG **originales** (formas geométricas y colores de la app) registrados en `docs/licenses.md`; guardado en `users/{uid}`. 🧪 Unit de validación; test de reglas: solo el propio usuario escribe su documento.
+  **Avance:** hecho contra el emulador. Prólogo en `/onboarding` (`src/features/profile`), guardia `RequireProfile` en `/g/:gid`, avatares en `src/ui/avatars`, `ProfileRepository` y reglas de `users/{uid}`, que verifican que la lista de avatares coincida con el dominio. Apodo sugerido desde la cuenta. Guardar funciona sin red. El aviso "la app ya abre sin conexión" ahora se oculta solo: tapaba el botón del Prólogo en iPhone.
 
 - [ ] **T-014** Crear grupo y viaje · ⏱ 3 · 📎 ACC-01, S1, S2 · ⛓ T-011, T-012
   ✅ Crear grupo → `groups/{gid}` (15 días, ciudades del Anexo A, JPY, mayoría = mitad + 1) + `members/{uid}` como owner + `inviteCodes/{code}` en un batch. 🧪 Reglas: el creador queda owner; un tercero no puede leer el grupo. **Avance:** dominio (`src/domain/groups.ts`), `GroupRepository` y reglas hechos y probados en el emulador; falta la pantalla, que espera el login (T-012).

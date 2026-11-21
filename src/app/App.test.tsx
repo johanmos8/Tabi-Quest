@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionProvider } from '@features/auth';
 import { createFakeAuth } from '../test/fakeAuth';
+import { createFakeProfiles } from '../test/fakeProfiles';
 import { renderAt } from '../test/render';
 import { AppContainerProvider } from './AppContainerProvider';
 import type { AppContainer } from './container';
@@ -16,7 +17,10 @@ describe('App · portada provisional', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('monta el router del navegador y muestra el nombre de la app en español', async () => {
-    const container = { auth: createFakeAuth().auth } as unknown as AppContainer;
+    const container = {
+      auth: createFakeAuth().auth,
+      profiles: createFakeProfiles().profiles,
+    } as unknown as AppContainer;
     render(
       <AppContainerProvider container={container}>
         <SessionProvider>

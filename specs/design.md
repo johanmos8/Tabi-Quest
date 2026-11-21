@@ -512,6 +512,8 @@ match /inviteCodes/{code} { allow get: if signedIn(); allow list: if false; }
 match /users/{uid}/{document=**} { allow read, write: if request.auth.uid == uid; }
 ```
 
+> **Implementado (T-013).** `users/{uid}` es más estricto que el esquema de arriba: solo su dueño lo lee y escribe, con `nickname` (2–20), `avatarId` de la lista de `src/domain/profile.ts` (`tests/rules/profile.rules.test.ts` comprueba que coincidan) y `updatedAt` del servidor; nada de borrar. Las subcolecciones y los demás campos (`skin`, `hideGuide`, `notifPrefs`, `activeGroupId`) se abren en sus tareas. Un perfil incompleto cuenta como "sin perfil" y la guardia `RequireProfile` vuelve a mostrar el Prólogo.
+
 > La versión completa vive en `firestore.rules` y cada regla tiene tests en el emulador (§11). Las reglas por entidad (reservas, días, actividades…) siguen el mismo patrón `canWrite` + validación de tipos.
 >
 > **Implementado (v0.2, T-014, T-015, T-019, T-022, T-025, T-026, T-029 y T-031)** y probado con 182 tests de emulador, más pruebas de mutación sobre autoría, votos, `settledStatus`, el tope de 12 miembros, el voto tardío, el cierre y desempate de decisiones y el emparejamiento del feed. Diferencias con el núcleo de arriba:

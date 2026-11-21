@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 /**
- * T-012 · ACC-03.1, ACC-03.2: login por enlace mágico contra el emulador de Auth (`pnpm e2e` lo levanta).
+ * T-012 · ACC-03.1, ACC-03.2 y T-013 · ACC-03.3: login por enlace mágico contra el emulador de Auth (`pnpm e2e` lo levanta).
  * Se usa el camino de iPhone: pegar el enlace en la app. El emulador no envía correos; el enlace se toma
  * de su API REST, como si la persona lo copiara del correo.
  */
@@ -18,7 +18,7 @@ async function lastLinkFor(request: APIRequestContext, email: string): Promise<s
   return link.oobLink;
 }
 
-test('entra con el enlace pegado, sigue con sesión al recargar y cierra sesión', async ({
+test('entra con el enlace pegado, crea su viajero, sigue con sesión al recargar y cierra sesión', async ({
   page,
   request,
 }, testInfo) => {
@@ -38,7 +38,13 @@ test('entra con el enlace pegado, sigue con sesión al recargar y cierra sesión
   await page.getByLabel('Pega aquí el enlace que te llegó').fill(link);
   await page.getByRole('button', { name: 'Entrar con el enlace' }).click();
 
-  // Vuelve adonde iba.
+  // T-013: la primera vez pasa por el Prólogo (apodo y avatar) y después vuelve adonde iba.
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByRole('heading', { name: 'Crea tu viajero' })).toBeVisible();
+  await page.getByLabel('Apodo').fill('Ana viajera');
+  await page.getByText('Montaña').click();
+  await page.getByRole('button', { name: 'Empezar el viaje' }).click();
+
   await expect(page).toHaveURL(/\/g\/vista-previa\/wishlist$/);
   await expect(page.getByRole('heading', { name: 'Wishlist' })).toBeVisible();
 
@@ -47,6 +53,8 @@ test('entra con el enlace pegado, sigue con sesión al recargar y cierra sesión
   await expect(page.getByRole('heading', { name: 'Wishlist' })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText('Ana viajera')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Montaña' })).toBeVisible();
 
   // design §4.2: cerrar sesión vuelve a la portada sin sesión.
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();

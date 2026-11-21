@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { LoginPage, RequireSession } from '@features/auth';
+import { OnboardingPage, RequireProfile } from '@features/profile';
 import { AppShell } from '@features/shell/AppShell';
 import {
   DecisionsPage,
@@ -13,17 +14,27 @@ import { Welcome } from './Welcome';
 
 /**
  * Árbol de rutas (design §9). `App` lo monta con un router de navegador y los tests con uno en memoria.
- * Todo lo que está bajo `/g/:gid` exige sesión (T-012). Rutas de la Etapa 2 (`/g/:gid/trip/...`) llegan
+ * Todo lo que está bajo `/g/:gid` exige sesión (T-012) y perfil (T-013, el Prólogo en `/onboarding`). Rutas de la Etapa 2 (`/g/:gid/trip/...`) llegan
  * en T-094; `/join/:code` en T-015.
  */
 export const routes: RouteObject[] = [
   { path: '/', element: <Welcome /> },
   { path: '/login', element: <LoginPage /> },
   {
+    path: '/onboarding',
+    element: (
+      <RequireSession>
+        <OnboardingPage />
+      </RequireSession>
+    ),
+  },
+  {
     path: '/g/:gid',
     element: (
       <RequireSession>
-        <AppShell />
+        <RequireProfile>
+          <AppShell />
+        </RequireProfile>
       </RequireSession>
     ),
     children: [

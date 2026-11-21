@@ -73,6 +73,7 @@ Detalle en `specs/design.md`.
 | T-009 Tokens y componentes · T-010 Navegación | ✅ (falta probar en teléfono real)                  |
 | T-011 · T-017 · T-021 Dominio de M1           | ✅                                                  |
 | T-012 Login y sesión                          | ⚙️ Hecho contra el emulador; Google espera T-006    |
+| T-013 Prólogo: apodo y avatar                 | ✅ (falta probar en teléfono real)                  |
 | T-014 Crear grupo                             | ⚙️ Datos y reglas listos; falta la pantalla         |
 | T-019 Propuestas: repositorio y reglas        | ✅                                                  |
 | T-015 Unirse · T-022 Votar                    | ⚙️ Datos y reglas listos; faltan las pantallas      |

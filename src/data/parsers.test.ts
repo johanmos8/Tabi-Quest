@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseGroup, parseMember } from './groups';
 import { parseDecision } from './decisions';
 import { parseFeedEvent } from './feed';
+import { parseProfile } from './profile';
 import { parseProposal } from './proposals';
 import { toMillis } from './subscription';
 
@@ -295,5 +296,24 @@ describe('parseProposal · día sugerido (T-026)', () => {
     expect(parseProposal('seed-d02-sensoji', { ...base, suggestedDay: 2 })?.suggestedDay).toBe(2);
     expect(parseProposal('x', { ...base, suggestedDay: 2.5 })?.suggestedDay).toBeNull();
     expect(parseProposal('x', base)?.suggestedDay).toBeNull();
+  });
+});
+
+describe('parseProfile (T-013)', () => {
+  it('lee apodo y avatar', () => {
+    expect(parseProfile({ nickname: 'Ana', avatarId: 'sol', updatedAt: {} })).toEqual({
+      nickname: 'Ana',
+      avatarId: 'sol',
+    });
+  });
+
+  it.each([
+    ['sin documento', undefined],
+    ['sin apodo', { avatarId: 'sol' }],
+    ['con apodo corto', { nickname: 'A', avatarId: 'sol' }],
+    ['con apodo largo', { nickname: 'a'.repeat(21), avatarId: 'sol' }],
+    ['con avatar desconocido', { nickname: 'Ana', avatarId: 'otro' }],
+  ])('devuelve null %s (se vuelve a pedir el Prólogo)', (_name, data) => {
+    expect(parseProfile(data)).toBeNull();
   });
 });

@@ -328,6 +328,21 @@ service cloud.firestore {
         && getAfter(groupPath(incoming().groupId)).data.inviteCode == code;
     }
 
-    // Todo lo demás (users, meta, días, reservas…) sigue negado hasta su tarea.
+    // ---------------------------------------------------------------- perfil (T-013)
+    // Solo el propio usuario lee y escribe su perfil. Los avatares son los de src/domain/profile.ts
+    // (tests/rules/profile.rules.test.ts verifica que la lista coincida). Los campos que agreguen otras
+    // tareas (skin, notificaciones…) se suman aquí con su validación.
+    match /users/{uid} {
+      allow read: if signedIn() && uid == me();
+      allow create, update: if signedIn() && uid == me()
+        && incoming().keys().hasOnly(['nickname', 'avatarId', 'updatedAt'])
+        && isText(incoming().nickname, 2, 20)
+        && incoming().avatarId in ['sol', 'luna', 'nami', 'yama', 'sakura', 'asanoha', 'kikko',
+                                   'shippo', 'uroko', 'ichimatsu', 'inazuma', 'hoshi']
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Todo lo demás (subcolecciones de users, meta, días, reservas…) sigue negado hasta su tarea.
   }
 }

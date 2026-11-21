@@ -34,13 +34,14 @@ describe('firestore.rules · base que niega todo', () => {
     const db = env.authenticatedContext('ana').firestore();
     await assertFails(db.doc('groups/g1').get());
     await assertFails(db.doc('meta/rates').get());
-    await assertFails(db.doc('users/ana').get());
+    // Su propio perfil sí (T-013, profile.rules.test.ts); el de otro, no.
+    await assertFails(db.doc('users/beto').get());
   });
 
   it('nadie escribe', async () => {
     await assertFails(env.unauthenticatedContext().firestore().doc('groups/g1').set({ name: 'x' }));
     await assertFails(
-      env.authenticatedContext('ana').firestore().doc('users/ana').set({ nickname: 'Ana' }),
+      env.authenticatedContext('ana').firestore().doc('users/beto').set({ nickname: 'Ana' }),
     );
   });
 });

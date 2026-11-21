@@ -13,7 +13,8 @@ async function lint(code: string, filePath: string) {
   return (result?.messages ?? []).filter((m) => m.ruleId === 'no-restricted-imports');
 }
 
-describe('regla de imports de proveedores', () => {
+// ESLint arranca en frío en el primer caso; con la máquina cargada pasa de los 5 s por defecto.
+describe('regla de imports de proveedores', { timeout: 30_000 }, () => {
   it('features/ no puede importar firebase', async () => {
     const errors = await lint(
       "import { getFirestore } from 'firebase/firestore';\nexport const db = getFirestore;\n",

@@ -5,6 +5,7 @@ import {
   type FeedEvent,
   type Group,
   type Member,
+  type Profile,
   type Proposal,
   type Repositories,
   type SessionUser,
@@ -51,6 +52,11 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
       isEmailLink: async (url) => (await repos()).auth.isEmailLink(url),
       completeEmailLink: async (email, url) => (await repos()).auth.completeEmailLink(email, url),
       signOut: async () => (await repos()).auth.signOut(),
+    },
+    profiles: {
+      subscribe: (uid, callbacks) =>
+        lazy<Profile | null>((r) => (cb) => r.profiles.subscribe(uid, cb), callbacks),
+      save: async (uid, draft) => (await repos()).profiles.save(uid, draft),
     },
     rates: {
       subscribe: (callbacks) => lazy<Rates | null>((r) => (cb) => r.rates.subscribe(cb), callbacks),

@@ -1,16 +1,26 @@
+import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '@ui/components';
 
 /**
  * NFR-15: cuando hay una versión nueva, se ofrece recargar; nunca se recarga sola.
- * offlineReady avisa una sola vez que la app ya abre sin conexión (OFF-01.1).
+ * offlineReady avisa una sola vez que la app ya abre sin conexión (OFF-01.1) y se oculta solo: es
+ * informativo y, fijo abajo, tapaba el botón principal de pantallas como el Prólogo en un iPhone.
  */
+export const OFFLINE_READY_MS = 6000;
+
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW();
+
+  useEffect(() => {
+    if (!offlineReady || needRefresh) return;
+    const timer = setTimeout(() => setOfflineReady(false), OFFLINE_READY_MS);
+    return () => clearTimeout(timer);
+  }, [offlineReady, needRefresh, setOfflineReady]);
 
   if (!needRefresh && !offlineReady) return null;
 

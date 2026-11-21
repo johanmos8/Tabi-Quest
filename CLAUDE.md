@@ -102,7 +102,7 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-015 (parcial: reglas de unirse y `GroupRepository.join`; falta `/join/:code`) y T-022 (parcial:
   `ProposalRepository.vote`; faltan los botones). En los tests negativos de reglas, cambiar UNA sola cosa
   respecto del caso válido: dos tests "pasaban" porque los rechazaba otra regla (lo destapó la mutación).
-- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo` y `t-012-login`
+- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login` y `t-013-onboarding`
   (encadenadas sobre `chore/fundaciones-m1a`, que sí está en GitHub sin PR).
 - T-029 decisiones (`src/domain/decisions.ts`, `DecisionRepository`, reglas): opciones como mapa `o1…o10`;
   voto solo antes de `closesAt` (hora del servidor). T-031 (parcial): cierre anticipado y desempate del
@@ -118,6 +118,8 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
   `RequireSession`, `useSession`/`useSessionUser`, `SignOutButton`). Sin `.env.local` la app usa el emulador
   (`demo-tabi-quest`): para probar en local, `firebase emulators:start --only firestore,auth --project demo-tabi-quest`.
   `pnpm e2e` levanta el emulador. Google por redirección no se puede probar en local (ADR-003, "Implementado").
-  Sigue: T-013/T-014/T-015 → T-020/T-022/T-023/T-024 → T-030/T-031. Si T-006 obliga al plan B, solo cambian
-  el adaptador de auth y `LoginPage`.
+  Si T-006 obliga al plan B, solo cambian el adaptador de auth y `LoginPage`.
+- T-013 Prólogo (apodo y avatar): `/onboarding`, `RequireProfile`, `useMyProfile` (`src/features/profile`),
+  12 avatares originales en `src/ui/avatars` (registrados en `docs/licenses.md`), `ProfileRepository` y reglas
+  de `users/{uid}`. Sigue: T-014/T-015 → T-020/T-022/T-023/T-024 → T-030/T-031.
 - Meta M1a "wishlist votable": 20-dic-2026.

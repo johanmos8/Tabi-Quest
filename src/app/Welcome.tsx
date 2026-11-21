@@ -1,5 +1,8 @@
 import { Link } from 'react-router';
+import type { SessionUser } from '@data/index';
 import { SignOutButton, useSession } from '@features/auth';
+import { useMyProfile } from '@features/profile';
+import { Avatar } from '@ui/avatars';
 import { Card, Hanko } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { InstallGuide } from '@features/install/InstallGuide';
@@ -12,8 +15,9 @@ const linkButton = cn(
 );
 
 /**
- * Portada provisional (T-002/T-005/T-009/T-012). Sin sesión lleva al login; con sesión, a la vista previa
- * de la navegación con un grupo de ejemplo, hasta que existan "crear grupo" (T-014) y "unirse" (T-015).
+ * Portada provisional (T-002/T-005/T-009/T-012/T-013). Sin sesión lleva al login; sin perfil, al Prólogo;
+ * con perfil, a la vista previa de la navegación con un grupo de ejemplo, hasta que existan "crear grupo"
+ * (T-014) y "unirse" (T-015).
  */
 export function Welcome() {
   const { state } = useSession();
@@ -51,22 +55,40 @@ export function Welcome() {
             Entrar
           </Link>
         )}
-        {state.status === 'signed-in' && (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted">
-              Entraste como{' '}
-              <strong className="text-text">
-                {state.user.email ?? state.user.displayName ?? 'invitado'}
-              </strong>
-              .
-            </p>
-            <Link to={groupPath(PREVIEW_GROUP_ID, 'home')} className={linkButton}>
-              Ver la vista previa
-            </Link>
-            <SignOutButton />
-          </div>
-        )}
+        {state.status === 'signed-in' && <SignedIn user={state.user} />}
       </main>
+    </div>
+  );
+}
+
+function SignedIn({ user }: { user: SessionUser }) {
+  const profile = useMyProfile(user.uid);
+  const account = user.email ?? user.displayName ?? 'invitado';
+  return (
+    <div className="flex flex-col gap-3">
+      {profile.status === 'ready' && profile.profile ? (
+        <div className="flex items-center gap-3">
+          <Avatar id={profile.profile.avatarId} />
+          <div>
+            <p className="font-bold">{profile.profile.nickname}</p>
+            <p className="text-sm text-muted">{account}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">
+          Entraste como <strong className="text-text">{account}</strong>.
+        </p>
+      )}
+      {profile.status === 'ready' && !profile.profile ? (
+        <Link to="/onboarding" className={linkButton}>
+          Crea tu viajero
+        </Link>
+      ) : (
+        <Link to={groupPath(PREVIEW_GROUP_ID, 'home')} className={linkButton}>
+          Ver la vista previa
+        </Link>
+      )}
+      <SignOutButton />
     </div>
   );
 }

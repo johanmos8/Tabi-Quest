@@ -6,6 +6,7 @@ import { createFirestoreDecisions } from './decisions';
 import { createFirestoreFeed } from './feed';
 import { createFirestoreGroups } from './groups';
 import { initFirebase, type FirebaseServices, type InitOptions } from './init';
+import { createFirestoreProfiles } from './profile';
 import { createFirestoreProposals } from './proposals';
 import { subscribeDoc } from './subscribe';
 
@@ -16,6 +17,7 @@ export function createFirebaseRepositories({
 }: Pick<FirebaseServices, 'db' | 'auth'>): Repositories {
   return {
     auth: createFirebaseAuth({ auth, db }),
+    profiles: createFirestoreProfiles(db),
     rates: {
       subscribe: (callbacks) =>
         subscribeDoc(doc(db, 'meta', 'rates'), (snap) => parseRates(snap.data()), callbacks),

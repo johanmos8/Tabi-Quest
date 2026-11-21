@@ -4,22 +4,26 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppContainerProvider } from '@app/AppContainerProvider';
 import type { AppContainer } from '@app/container';
 import { routes } from '@app/routes';
-import type { AuthRepository } from '@data/index';
+import type { AuthRepository, ProfileRepository } from '@data/index';
 import { SessionProvider } from '@features/auth';
 import { ToastProvider } from '@ui/components';
 import { createFakeAuth } from './fakeAuth';
+import { createFakeProfiles } from './fakeProfiles';
 
 export interface RenderOptions {
   /** Auth falso; por defecto, Ana con sesión iniciada. */
   auth?: AuthRepository;
+  /** Perfiles falsos; por defecto Ana ya tiene perfil. */
+  profiles?: ProfileRepository;
   onSignedOut?: () => void;
 }
 
 /** Monta las rutas reales de la app en memoria, empezando en `path`, con sesión (falsa) disponible. */
 export function renderAt(path: string, options: RenderOptions = {}) {
   const auth = options.auth ?? createFakeAuth().auth;
-  // Las pantallas que aún no usan datos solo necesitan la sesión.
-  const container = { auth } as unknown as AppContainer;
+  const profiles = options.profiles ?? createFakeProfiles().profiles;
+  // Las pantallas que aún no usan datos del grupo solo necesitan sesión y perfil.
+  const container = { auth, profiles } as unknown as AppContainer;
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const result = render(
     <AppContainerProvider container={container}>

@@ -18,7 +18,7 @@ vi.mock('virtual:pwa-register/react', () => ({
   }),
 }));
 
-const { UpdatePrompt } = await import('./UpdatePrompt');
+const { OFFLINE_READY_MS, UpdatePrompt } = await import('./UpdatePrompt');
 
 describe('UpdatePrompt', () => {
   beforeEach(() => {
@@ -51,5 +51,27 @@ describe('UpdatePrompt', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
     expect(state.setNeedRefresh).toHaveBeenCalledWith(false);
     expect(state.setOfflineReady).toHaveBeenCalledWith(false);
+  });
+
+  it('el aviso de "sin conexión" se oculta solo para no tapar botones', () => {
+    vi.useFakeTimers();
+    state.offlineReady = true;
+    render(<UpdatePrompt />);
+    vi.advanceTimersByTime(OFFLINE_READY_MS - 1);
+    expect(state.setOfflineReady).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(state.setOfflineReady).toHaveBeenCalledWith(false);
+    vi.useRealTimers();
+  });
+
+  it('el de versión nueva no se oculta solo', () => {
+    vi.useFakeTimers();
+    state.needRefresh = true;
+    state.offlineReady = true;
+    render(<UpdatePrompt />);
+    vi.advanceTimersByTime(OFFLINE_READY_MS * 3);
+    expect(state.setOfflineReady).not.toHaveBeenCalled();
+    expect(state.setNeedRefresh).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });
