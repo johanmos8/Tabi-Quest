@@ -35,7 +35,7 @@ pnpm test:emulator # reglas de Firestore e integración offline (requiere Java 2
 pnpm lint          # incluye la regla de "SDKs solo en src/adapters"
 pnpm build         # build de producción con service worker
 pnpm preview       # http://localhost:4173
-pnpm e2e           # E2E en perfiles Android e iPhone
+pnpm e2e           # E2E en perfiles Android e iPhone (levanta el emulador; necesita Java 21)
 ```
 
 Para probar en tu teléfono en la misma red WiFi: `pnpm dev --host` y abre la IP que muestra la consola.

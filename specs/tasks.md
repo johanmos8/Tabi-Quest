@@ -117,6 +117,7 @@ gantt
 
 - [ ] **T-012** Login y sesión · ⏱ 3 · 📎 ACC-03.1, ACC-03.2 · ⛓ T-006, T-007, T-009
   ✅ Pantalla de login con Google, enlace por correo y "pegar enlace"; sesión persistente; cierre de sesión que limpia la caché (design §4.2). 🧪 E2E con emulador de Auth: login por enlace, recarga y sigue logueado.
+  **Avance:** hecho contra el emulador, antes del spike (T-006), con el login aislado en `AuthRepository` para que el plan B solo cambie esa pieza. `/login` (Google por redirección, enlace por correo, "pega aquí el enlace" y confirmar el correo si el enlace se abre en otro navegador), `RequireSession` en `/g/:gid`, "Cerrar sesión" en Más y en la portada (solo con conexión). E2E `tests/e2e/login.spec.ts` en Android e iPhone; `pnpm e2e` ahora levanta el emulador. **Sin verificar:** Google por redirección en local (el iframe del emulador queda en otro origen y el navegador bloquea su almacenamiento; en producción lo resuelve `authDomain` = Hosting, y lo prueba T-006).
 
 - [ ] **T-013** Onboarding: apodo y avatar · ⏱ 2 · 📎 ACC-03.3, SKIN-04 · ⛓ T-012
   ✅ Apodo de 2–20 caracteres; 12 avatares SVG **originales** (formas geométricas y colores de la app) registrados en `docs/licenses.md`; guardado en `users/{uid}`. 🧪 Unit de validación; test de reglas: solo el propio usuario escribe su documento.

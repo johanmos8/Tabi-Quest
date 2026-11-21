@@ -37,7 +37,10 @@ test('abre sin conexión tras la primera visita', async ({ page, context, browse
   await expect(page.getByRole('heading', { level: 1, name: 'Tabi Quest' })).toBeVisible();
   await expect(page.getByText(/Sin conexión/)).toBeVisible();
 
-  // Una ruta profunda también abre offline (fallback de navegación de la SPA).
+  // Una ruta profunda también abre offline (fallback de navegación de la SPA). Sin sesión, la app
+  // resuelve sin red que no hay usuario y muestra el login (T-012): prueba que el chunk de Firebase
+  // también quedó en la caché del service worker.
   await page.goto('/g/demo/wishlist');
-  await expect(page.getByRole('heading', { level: 1, name: 'Tabi Quest' })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
 });

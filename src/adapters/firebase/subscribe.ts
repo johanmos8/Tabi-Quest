@@ -19,6 +19,7 @@ const KNOWN_CODES: ReadonlySet<DataErrorCode> = new Set([
   'unavailable',
   'not-found',
   'invalid-argument',
+  'resource-exhausted',
 ]);
 
 /**

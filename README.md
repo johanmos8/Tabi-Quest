@@ -49,7 +49,7 @@ desarrollar y probar sin cuentas. Para apuntar al proyecto real, copia `.env.exa
 | `pnpm lint` · `pnpm typecheck` · `pnpm format` | Calidad                                                          |
 | `pnpm test` · `pnpm test:coverage`             | Tests unitarios (umbral: 90 % en `src/domain`, 70 % global)      |
 | `pnpm test:emulator`                           | Reglas de Firestore e integración offline (emulador; Java 21)    |
-| `pnpm e2e`                                     | E2E en perfiles Android (Chromium) e iPhone (WebKit)             |
+| `pnpm e2e`                                     | E2E en Android (Chromium) e iPhone (WebKit), con el emulador     |
 | `pnpm icons`                                   | Regenera los iconos de la PWA desde `scripts/generate-icons.mjs` |
 
 Si `pnpm` no está en el PATH: `corepack pnpm <comando>`.
@@ -72,7 +72,8 @@ Detalle en `specs/design.md`.
 | T-007 Adaptador Firebase · T-008 Emulador     | ✅                                                  |
 | T-009 Tokens y componentes · T-010 Navegación | ✅ (falta probar en teléfono real)                  |
 | T-011 · T-017 · T-021 Dominio de M1           | ✅                                                  |
-| T-014 Crear grupo                             | ⚙️ Datos y reglas listos; falta la pantalla (login) |
+| T-012 Login y sesión                          | ⚙️ Hecho contra el emulador; Google espera T-006    |
+| T-014 Crear grupo                             | ⚙️ Datos y reglas listos; falta la pantalla         |
 | T-019 Propuestas: repositorio y reglas        | ✅                                                  |
 | T-015 Unirse · T-022 Votar                    | ⚙️ Datos y reglas listos; faltan las pantallas      |
 | T-029 Decisiones: modelo y reglas             | ✅                                                  |

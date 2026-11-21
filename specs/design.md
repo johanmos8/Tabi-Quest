@@ -158,6 +158,13 @@ Formato: contexto → opciones → decisión → consecuencias. Estado de todas:
 
 **Consecuencias.** La sesión dura indefinidamente con refresh tokens (ACC-03.2). Si el spike falla en iOS, el plan B es OTP por correo con Supabase Auth como proveedor externo. Cuesta cerca de 1 día de trabajo; queda documentado.
 
+**Implementado (T-012).** La UI solo ve `AuthRepository` (`src/data/auth.ts`); el adaptador es `src/adapters/firebase/auth.ts`. Si el spike obliga al plan B, cambian esa implementación y `features/auth/LoginPage.tsx`, nada más.
+- El correo al que se envió el enlace se guarda en `localStorage` (`jq.emailForSignIn`). Si el enlace se abre en un navegador que no lo tiene (Safari en vez de la PWA), la pantalla pide confirmar el correo.
+- Lo pegado se limpia con `extractLink` (`src/domain/auth.ts`, acepta texto alrededor y puntuación final) y lo valida `isSignInWithEmailLink`.
+- **Cerrar sesión solo con conexión:** `clearIndexedDbPersistence` borra también las escrituras sin subir, así que sin red el botón se desactiva y lo explica. Con otra pestaña abierta la caché no se puede borrar: la sesión igual se cierra y se borra en el siguiente cierre.
+- Errores de Auth → `DataError` (`auth/too-many-requests` → `resource-exhausted`, enlace vencido o usado → `invalid-argument`); la UI arma el mensaje según qué se intentaba (`features/auth/loginErrors.ts`).
+- En local, Google por redirección no se puede probar con el emulador: su iframe queda en otro origen (`127.0.0.1:9099`) y el navegador bloquea su almacenamiento, el mismo problema que en producción evita `authDomain` = Hosting. El enlace por correo sí está cubierto de punta a punta (`tests/e2e/login.spec.ts`).
+
 ### ADR-004 · Estrategia offline (tecnología)
 
 **Decisión.** Tres capas:

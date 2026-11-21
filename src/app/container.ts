@@ -7,6 +7,7 @@ import {
   type Member,
   type Proposal,
   type Repositories,
+  type SessionUser,
   type SubscribeCallbacks,
   type SubscribeFn,
   type Unsubscribe,
@@ -41,6 +42,16 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
   }
 
   return {
+    auth: {
+      subscribe: (callbacks) =>
+        lazy<SessionUser | null>((r) => (cb) => r.auth.subscribe(cb), callbacks),
+      signInWithGoogle: async () => (await repos()).auth.signInWithGoogle(),
+      sendEmailLink: async (email, continueUrl) =>
+        (await repos()).auth.sendEmailLink(email, continueUrl),
+      isEmailLink: async (url) => (await repos()).auth.isEmailLink(url),
+      completeEmailLink: async (email, url) => (await repos()).auth.completeEmailLink(email, url),
+      signOut: async () => (await repos()).auth.signOut(),
+    },
     rates: {
       subscribe: (callbacks) => lazy<Rates | null>((r) => (cb) => r.rates.subscribe(cb), callbacks),
     },

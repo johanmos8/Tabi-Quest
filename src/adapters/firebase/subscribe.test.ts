@@ -17,7 +17,8 @@ describe('toDataError', () => {
     ['permission-denied', 'permission-denied'],
     ['unavailable', 'unavailable'],
     ['not-found', 'not-found'],
-    ['resource-exhausted', 'unknown'],
+    ['resource-exhausted', 'resource-exhausted'],
+    ['deadline-exceeded', 'unknown'],
   ] as const)('código del SDK "%s" → "%s"', (sdkCode, expected) => {
     const err = toDataError(sdkError(sdkCode));
     expect(err).toBeInstanceOf(DataError);

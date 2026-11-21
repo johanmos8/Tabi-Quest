@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Card, EmptyState, Hanko } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
+import { SignOutButton } from '@features/auth';
 import { InstallGuide } from '@features/install/InstallGuide';
 
 /**
@@ -93,6 +94,12 @@ export function MorePage() {
           </Card>
         ))}
       </ul>
+      <section aria-labelledby="sesion" className="mt-6 flex flex-col gap-2">
+        <h2 id="sesion" className="font-bold">
+          Sesión
+        </h2>
+        <SignOutButton />
+      </section>
     </>
   );
 }

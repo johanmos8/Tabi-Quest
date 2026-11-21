@@ -69,6 +69,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # El E2E de login (T-012) corre contra el emulador de Auth: Java 21, como el job del emulador.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm e2e

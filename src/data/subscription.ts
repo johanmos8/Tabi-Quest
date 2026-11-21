@@ -6,7 +6,12 @@
 export type Unsubscribe = () => void;
 
 export type DataErrorCode =
-  'permission-denied' | 'unavailable' | 'not-found' | 'invalid-argument' | 'unknown';
+  | 'permission-denied'
+  | 'unavailable'
+  | 'not-found'
+  | 'invalid-argument'
+  | 'resource-exhausted'
+  | 'unknown';
 
 /** Error de datos sin tipos del proveedor: la UI decide qué mostrar según `code`. */
 export class DataError extends Error {

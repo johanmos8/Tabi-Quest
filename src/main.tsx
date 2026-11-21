@@ -4,6 +4,7 @@ import { App } from '@app/App';
 import { AppContainerProvider } from '@app/AppContainerProvider';
 import { createAppContainer } from '@app/container';
 import { UpdatePrompt } from '@app/UpdatePrompt';
+import { SessionProvider } from '@features/auth';
 import { ToastProvider } from '@ui/components';
 import '@ui/index.css';
 
@@ -16,10 +17,12 @@ const container = createAppContainer();
 createRoot(root).render(
   <StrictMode>
     <AppContainerProvider container={container}>
-      <ToastProvider>
-        <App />
-        <UpdatePrompt />
-      </ToastProvider>
+      <SessionProvider>
+        <ToastProvider>
+          <App />
+          <UpdatePrompt />
+        </ToastProvider>
+      </SessionProvider>
     </AppContainerProvider>
   </StrictMode>,
 );
