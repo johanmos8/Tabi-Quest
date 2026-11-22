@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router';
 import type { SessionUser } from '@data/index';
 import { SignOutButton, useSession } from '@features/auth';
+import { readPendingInvite } from '@features/groups';
 import { useMyProfile } from '@features/profile';
 import { Avatar } from '@ui/avatars';
 import { Card, Hanko } from '@ui/components';
@@ -15,8 +16,9 @@ const linkButton = cn(
 );
 
 /**
- * Portada (T-002/T-005/T-009/T-012/T-013/T-014). Sin sesión lleva al login; sin perfil, al Prólogo; sin
- * grupo, a crearlo (unirse con link llega en T-015); con grupo, entra directo en él.
+ * Portada (T-002/T-005/T-009/T-012/T-013/T-014/T-015). Sin sesión lleva al login; sin perfil, al
+ * Prólogo; con un link de invitación pendiente, a unirse; sin grupo, a crearlo o a unirse con código;
+ * con grupo, entra directo en él.
  */
 export function Welcome() {
   const { state } = useSession();
@@ -65,6 +67,10 @@ function SignedIn({ user }: { user: SessionUser }) {
   const account = user.email ?? user.displayName ?? 'invitado';
   const me = profile.status === 'ready' ? profile.profile : null;
 
+  // T-015: el login por correo vuelve sin el estado de navegación; el link pendiente se retoma aquí
+  // (sin viajero, `/join` pasa antes por el Prólogo y vuelve).
+  const pendingInvite = profile.status === 'ready' ? readPendingInvite() : null;
+  if (pendingInvite) return <Navigate to={`/join/${pendingInvite}`} replace />;
   // T-014: con grupo, la app abre directo en él (también la PWA instalada, que arranca en "/").
   if (me?.activeGroupId) return <Navigate to={groupPath(me.activeGroupId, 'home')} replace />;
 
@@ -93,9 +99,15 @@ function SignedIn({ user }: { user: SessionUser }) {
           <Link to="/new-group" className={linkButton}>
             Crear el grupo del viaje
           </Link>
-          <p className="text-sm text-muted">
-            ¿Te invitaron? Abre el link que te mandaron por WhatsApp.
-          </p>
+          <Link
+            to="/join"
+            className={cn(
+              TOUCH_TARGET,
+              'inline-flex items-center justify-center rounded-control border border-border bg-surface px-4 font-bold text-text',
+            )}
+          >
+            Tengo un código de invitación
+          </Link>
         </>
       )}
       <SignOutButton />

@@ -3,6 +3,7 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 /** Emulador de Auth que levanta `pnpm e2e` (proyecto demo, sin cuentas reales). */
 const AUTH = 'http://127.0.0.1:9099';
 const EMULATOR_PROJECT = 'demo-tabi-quest';
+const FIRESTORE = 'http://127.0.0.1:8080';
 
 /** Último enlace de inicio de sesión que el emulador "envió" a `email` (no manda correos de verdad). */
 export async function lastLinkFor(request: APIRequestContext, email: string): Promise<string> {
@@ -36,4 +37,14 @@ export async function createTraveler(page: Page, nickname: string, avatarLabel: 
   await page.getByLabel('Apodo').fill(nickname);
   await page.getByText(avatarLabel).click();
   await page.getByRole('button', { name: 'Empezar el viaje' }).click();
+}
+
+/** Espera a que un documento llegue al servidor (el emulador acepta "owner" para saltarse las reglas). */
+export async function waitForServerDoc(request: APIRequestContext, path: string): Promise<void> {
+  const url = `${FIRESTORE}/v1/projects/${EMULATOR_PROJECT}/databases/(default)/documents/${path}`;
+  await expect
+    .poll(async () =>
+      (await request.get(url, { headers: { Authorization: 'Bearer owner' } })).status(),
+    )
+    .toBe(200);
 }

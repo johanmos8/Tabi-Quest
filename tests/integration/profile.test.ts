@@ -197,3 +197,56 @@ describe('crear el grupo y recordarlo (T-014)', () => {
     await expect(attempt.committed).rejects.toMatchObject({ code: 'permission-denied' });
   });
 });
+
+describe('unirse y recordarlo (T-015)', () => {
+  it('con el código entra al grupo y lo deja como grupo activo (las reglas ven al miembro nuevo)', async () => {
+    const juan = await player('juan');
+    const kim = await player('kim');
+    await (
+      await juan.repos.profiles.save(juan.uid, { nickname: 'Juan', avatarId: 'sol' })
+    ).committed;
+    await (
+      await kim.repos.profiles.save(kim.uid, { nickname: 'Kim', avatarId: 'hoshi' })
+    ).committed;
+    const created = await juan.repos.groups.create({
+      name: 'De Juan',
+      creatorUid: juan.uid,
+      nickname: 'Juan',
+      avatarId: 'sol',
+    });
+    await created.committed;
+
+    const joined = await kim.repos.groups.join(created.value.inviteCode.toLowerCase(), {
+      uid: kim.uid,
+      nickname: 'Kim',
+      avatarId: 'hoshi',
+    });
+    await joined.committed;
+    await (
+      await kim.repos.profiles.setActiveGroup(kim.uid, joined.value.groupId)
+    ).committed;
+
+    expect(
+      await waitFor<Profile | null>(
+        (cb) => kim.repos.profiles.subscribe(kim.uid, cb),
+        (p) => p?.activeGroupId === created.value.groupId,
+      ),
+    ).toMatchObject({ activeGroupId: created.value.groupId });
+  });
+
+  it('un código que no existe da "not-found" con el mensaje genérico', async () => {
+    const leo = await player('leo');
+    await expect(
+      leo.repos.groups.join('ZZZZZZ', { uid: leo.uid, nickname: 'Leo', avatarId: 'sol' }),
+    ).rejects.toMatchObject({ code: 'not-found', message: 'Código inválido o vencido.' });
+  });
+
+  it('sin red falla con "unavailable" (la pantalla pide conexión)', async () => {
+    const mia = await player('mia');
+    await disableNetwork(mia.services.db);
+    await expect(
+      mia.repos.groups.join('K7MPQ2', { uid: mia.uid, nickname: 'Mía', avatarId: 'sol' }),
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    await enableNetwork(mia.services.db);
+  });
+});

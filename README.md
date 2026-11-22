@@ -76,7 +76,8 @@ Detalle en `specs/design.md`.
 | T-013 Prólogo: apodo y avatar                 | ✅ (falta probar en teléfono real)                  |
 | T-014 Crear grupo                             | ✅ (falta probar en teléfono real)                  |
 | T-019 Propuestas: repositorio y reglas        | ✅                                                  |
-| T-015 Unirse · T-022 Votar                    | ⚙️ Datos y reglas listos; faltan las pantallas      |
+| T-015 Unirse por link o código                | ✅ (falta probar en teléfono real)                  |
+| T-022 Votar                                   | ⚙️ Datos y reglas listos; falta la pantalla         |
 | T-029 Decisiones: modelo y reglas             | ✅                                                  |
 | T-031 Cierre y empate de decisiones           | ⚙️ Datos y reglas listos; falta la pestaña          |
 | T-025 Feed de aprobaciones y decisiones       | ⚙️ Datos y reglas listos; falta el hook de la UI    |
