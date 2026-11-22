@@ -16,7 +16,14 @@ import {
 import { generateInviteCode, isValidInviteCode, normalizeInviteCode } from '@domain/inviteCode';
 import { DataError } from '@data/subscription';
 import { parseGroup, parseMember, type GroupRepository } from '@data/groups';
-import { ESTIMATE, subscribeDoc, subscribeQuery, toDataError, writeResult } from './subscribe';
+import {
+  ESTIMATE,
+  localWriteApplied,
+  subscribeDoc,
+  subscribeQuery,
+  toDataError,
+  writeResult,
+} from './subscribe';
 
 /** `GroupRepository` sobre Firestore (T-014, T-015). */
 export function createFirestoreGroups(db: Firestore): GroupRepository {
@@ -36,7 +43,10 @@ export function createFirestoreGroups(db: Firestore): GroupRepository {
       });
       batch.set(doc(db, 'inviteCodes', inviteCode), { groupId: groupRef.id });
 
-      return writeResult({ groupId: groupRef.id, inviteCode }, batch.commit());
+      const commit = batch.commit();
+      const written = writeResult({ groupId: groupRef.id, inviteCode }, commit);
+      await localWriteApplied(groupRef);
+      return written;
     },
 
     async join(rawCode, input) {
@@ -67,13 +77,16 @@ export function createFirestoreGroups(db: Firestore): GroupRepository {
       const batch = writeBatch(db);
       batch.set(memberRef, { ...member.value, inviteCode: code, joinedAt: serverTimestamp() });
       batch.update(groupRef, { memberCount: increment(1) });
-      const commit = batch.commit().catch((error: unknown) => {
+      const pending = batch.commit();
+      const commit = pending.catch((error: unknown) => {
         const mapped = toDataError(error);
         throw mapped.code === 'permission-denied'
           ? new DataError('permission-denied', JOIN_REJECTED_MESSAGE, { cause: error })
           : mapped;
       });
-      return writeResult({ groupId, alreadyMember: false }, commit);
+      const written = writeResult({ groupId, alreadyMember: false }, commit);
+      await localWriteApplied(memberRef);
+      return written;
     },
 
     subscribe(groupId, callbacks) {

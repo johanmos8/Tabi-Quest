@@ -335,12 +335,23 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && uid == me();
       allow create, update: if signedIn() && uid == me()
-        && incoming().keys().hasOnly(['nickname', 'avatarId', 'updatedAt'])
+        && incoming().keys().hasOnly(['nickname', 'avatarId', 'activeGroupId', 'updatedAt'])
         && isText(incoming().nickname, 2, 20)
         && incoming().avatarId in ['sol', 'luna', 'nami', 'yama', 'sakura', 'asanoha', 'kikko',
                                    'shippo', 'uroko', 'ichimatsu', 'inazuma', 'hoshi']
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && activeGroupOk();
       allow delete: if false;
+
+      // T-014: el grupo al que entra la app al abrirse. Solo se puede apuntar a un grupo del que ya eres
+      // miembro (o a ninguno); si no cambia, no se vuelve a verificar (no cuesta lecturas al editar el perfil).
+      function activeGroupOk() {
+        return !('activeGroupId' in incoming())
+          || incoming().activeGroupId == null
+          || (resource != null && resource.data.get('activeGroupId', null) == incoming().activeGroupId)
+          || (incoming().activeGroupId is string
+              && existsAfter(memberPath(incoming().activeGroupId, me())));
+      }
     }
 
     // Todo lo demás (subcolecciones de users, meta, días, reservas…) sigue negado hasta su tarea.

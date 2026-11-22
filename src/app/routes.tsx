@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { LoginPage, RequireSession } from '@features/auth';
+import { NewGroupPage } from '@features/groups';
 import { OnboardingPage, RequireProfile } from '@features/profile';
 import { AppShell } from '@features/shell/AppShell';
 import {
@@ -25,6 +26,16 @@ export const routes: RouteObject[] = [
     element: (
       <RequireSession>
         <OnboardingPage />
+      </RequireSession>
+    ),
+  },
+  {
+    path: '/new-group',
+    element: (
+      <RequireSession>
+        <RequireProfile>
+          <NewGroupPage />
+        </RequireProfile>
       </RequireSession>
     ),
   },

@@ -300,11 +300,24 @@ describe('parseProposal · día sugerido (T-026)', () => {
 });
 
 describe('parseProfile (T-013)', () => {
-  it('lee apodo y avatar', () => {
+  it('lee apodo y avatar; sin grupo, activeGroupId es null', () => {
     expect(parseProfile({ nickname: 'Ana', avatarId: 'sol', updatedAt: {} })).toEqual({
       nickname: 'Ana',
       avatarId: 'sol',
+      activeGroupId: null,
     });
+  });
+
+  it('lee el grupo activo (T-014) e ignora valores que no son un id', () => {
+    expect(
+      parseProfile({ nickname: 'Ana', avatarId: 'sol', activeGroupId: 'g1' })?.activeGroupId,
+    ).toBe('g1');
+    expect(
+      parseProfile({ nickname: 'Ana', avatarId: 'sol', activeGroupId: '' })?.activeGroupId,
+    ).toBeNull();
+    expect(
+      parseProfile({ nickname: 'Ana', avatarId: 'sol', activeGroupId: 7 })?.activeGroupId,
+    ).toBeNull();
   });
 
   it.each([

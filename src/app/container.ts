@@ -57,6 +57,7 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
       subscribe: (uid, callbacks) =>
         lazy<Profile | null>((r) => (cb) => r.profiles.subscribe(uid, cb), callbacks),
       save: async (uid, draft) => (await repos()).profiles.save(uid, draft),
+      setActiveGroup: async (uid, groupId) => (await repos()).profiles.setActiveGroup(uid, groupId),
     },
     rates: {
       subscribe: (callbacks) => lazy<Rates | null>((r) => (cb) => r.rates.subscribe(cb), callbacks),

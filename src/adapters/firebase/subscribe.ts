@@ -1,4 +1,5 @@
 import {
+  getDocFromCache,
   onSnapshot,
   type DocumentData,
   type DocumentReference,
@@ -82,6 +83,16 @@ export function writeResult<T>(value: T, commit: Promise<void>): WriteResult<T> 
   });
   committed.catch(() => {});
   return { value, committed };
+}
+
+/**
+ * Espera a que una escritura recién emitida quede aplicada en la caché local, incluida IndexedDB. Firestore
+ * procesa sus operaciones en orden, así que una lectura de caché pedida después de la escritura termina
+ * cuando la escritura ya se guardó. Sin esto, `value` llegaba antes y, si la app se cerraba o recargaba en
+ * ese instante, la escritura se perdía (lo destapó el E2E de T-014 en WebKit). Funciona sin red.
+ */
+export async function localWriteApplied(ref: DocumentReference): Promise<void> {
+  await getDocFromCache(ref).catch(() => undefined);
 }
 
 /**

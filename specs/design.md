@@ -514,6 +514,8 @@ match /users/{uid}/{document=**} { allow read, write: if request.auth.uid == uid
 
 > **Implementado (T-013).** `users/{uid}` es más estricto que el esquema de arriba: solo su dueño lo lee y escribe, con `nickname` (2–20), `avatarId` de la lista de `src/domain/profile.ts` (`tests/rules/profile.rules.test.ts` comprueba que coincidan) y `updatedAt` del servidor; nada de borrar. Las subcolecciones y los demás campos (`skin`, `hideGuide`, `notifPrefs`, `activeGroupId`) se abren en sus tareas. Un perfil incompleto cuenta como "sin perfil" y la guardia `RequireProfile` vuelve a mostrar el Prólogo.
 
+> **Implementado (T-014).** `activeGroupId` se abre: solo puede apuntar a un grupo del que ya eres miembro (`existsAfter` del miembro) o a ninguno, y si no cambia no se vuelve a verificar. La app lo escribe en una escritura aparte, justo después de crear (o, en T-015, de unirse), así el miembro ya existe cuando llega. La portada lo usa para entrar directo al grupo; la PWA arranca en `/`.
+
 > La versión completa vive en `firestore.rules` y cada regla tiene tests en el emulador (§11). Las reglas por entidad (reservas, días, actividades…) siguen el mismo patrón `canWrite` + validación de tipos.
 >
 > **Implementado (v0.2, T-014, T-015, T-019, T-022, T-025, T-026, T-029 y T-031)** y probado con 182 tests de emulador, más pruebas de mutación sobre autoría, votos, `settledStatus`, el tope de 12 miembros, el voto tardío, el cierre y desempate de decisiones y el emparejamiento del feed. Diferencias con el núcleo de arriba:
@@ -557,6 +559,7 @@ stateDiagram-v2
   Confirmada --> [*]
 ```
 
+- **`value` de una escritura = ya está en el teléfono.** Los adaptadores esperan `localWriteApplied(ref)` (`adapters/firebase/subscribe.ts`, una lectura de caché que Firestore atiende después de la escritura) antes de devolver `value`. Sin eso, una recarga inmediata podía perder la escritura en WebKit (lo destapó el E2E de T-014). Se aplica a crear y unirse a un grupo y al perfil; el resto de escrituras lo adopta cuando su pantalla navegue o recargue justo después.
 - **Indicador de pendientes** (OFF-01.4): el adaptador cuenta las escrituras emitidas y aún no confirmadas (`await` de la promesa de `setDoc`/`updateDoc`), persistido en IndexedDB, y lo combina con `metadata.hasPendingWrites`.
 - **Fotos:** se guardan primero en el outbox con id local. El documento (log o completion) se escribe de inmediato con `photoRefs: ['local:abc']`. Al subir, el adaptador reemplaza `local:abc` por la referencia de Cloudinary. Los reintentos usan backoff exponencial y se disparan con el evento `online`, al traer la app al frente y cada 60 s con la app abierta. iOS no admite Background Sync, así que no se depende de él.
 - **Orden:** Firestore mantiene el orden de las escrituras de un mismo cliente.

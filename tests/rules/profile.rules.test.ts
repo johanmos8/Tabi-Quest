@@ -5,7 +5,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { AVATAR_IDS } from '../../src/domain/profile';
-import { clientTime, rulesEnv, serverTime } from './helpers';
+import { clientTime, rulesEnv, seedGroup, serverTime } from './helpers';
 
 /**
  * T-013 · ACC-03.3: `users/{uid}` solo lo lee y escribe su dueño. Cada caso negativo cambia UNA sola
@@ -101,5 +101,51 @@ describe('leer el perfil', () => {
 
   it('las subcolecciones siguen cerradas hasta su tarea', async () => {
     await assertFails(db('ana').doc('users/ana/devices/d1').set({ fcmToken: 'x' }));
+  });
+});
+
+describe('grupo activo (T-014)', () => {
+  beforeEach(async () => {
+    await seedAna();
+    await seedGroup(env, 'g1', { ana: 'owner' });
+    await seedGroup(env, 'g2', { beto: 'owner' }, 'M3NPQ4');
+  });
+
+  /** Lo que escribe ProfileRepository.setActiveGroup (merge sobre el perfil). */
+  const setActive = (uid: string, groupId: unknown) =>
+    db(uid)
+      .doc(`users/${uid}`)
+      .set({ activeGroupId: groupId, updatedAt: serverTime() }, { merge: true });
+
+  it('apunta a un grupo del que es miembro', async () => {
+    await assertSucceeds(setActive('ana', 'g1'));
+  });
+
+  it('no a un grupo ajeno ni a uno que no existe', async () => {
+    await assertFails(setActive('ana', 'g2'));
+    await assertFails(setActive('ana', 'no-existe'));
+  });
+
+  it('ni con algo que no es un id', async () => {
+    await assertFails(setActive('ana', 42));
+  });
+
+  it('puede quedar sin grupo', async () => {
+    // Parte de un grupo, para que el cambio a null no pase por la regla de "no cambió".
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc('users/ana').set({ activeGroupId: 'g1' }, { merge: true });
+    });
+    await assertSucceeds(setActive('ana', null));
+  });
+
+  it('editar apodo o avatar no vuelve a verificar el grupo (aunque ya no sea miembro)', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc('users/ana').set({ activeGroupId: 'g2' }, { merge: true });
+    });
+    await assertSucceeds(
+      db('ana')
+        .doc('users/ana')
+        .set(profile({ avatarId: 'nami' }), { merge: true }),
+    );
   });
 });

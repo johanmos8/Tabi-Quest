@@ -70,7 +70,7 @@ describe('perfil (users/{uid})', () => {
         (cb) => ana.repos.profiles.subscribe(ana.uid, cb),
         (p) => p !== null,
       ),
-    ).toEqual({ nickname: 'Ana', avatarId: 'sakura' });
+    ).toEqual({ nickname: 'Ana', avatarId: 'sakura', activeGroupId: null });
 
     // Cambiar el avatar después también pasa las reglas (merge sobre el documento existente).
     await (
@@ -92,7 +92,7 @@ describe('perfil (users/{uid})', () => {
         (cb) => beto.repos.profiles.subscribe(beto.uid, cb),
         (p) => p !== null,
       ),
-    ).toEqual({ nickname: 'Beto', avatarId: 'yama' });
+    ).toEqual({ nickname: 'Beto', avatarId: 'yama', activeGroupId: null });
 
     await enableNetwork(beto.services.db);
     await expect(committed).resolves.toBeUndefined();
@@ -118,5 +118,82 @@ describe('perfil (users/{uid})', () => {
     ).rejects.toMatchObject({
       code: 'invalid-argument',
     });
+  });
+});
+
+describe('crear el grupo y recordarlo (T-014)', () => {
+  it('crea el grupo con el perfil como organizador y lo deja como grupo activo', async () => {
+    const fer = await player('fer');
+    await (
+      await fer.repos.profiles.save(fer.uid, { nickname: 'Fer', avatarId: 'kikko' })
+    ).committed;
+
+    const created = await fer.repos.groups.create({
+      name: 'Japón 2027',
+      creatorUid: fer.uid,
+      nickname: 'Fer',
+      avatarId: 'kikko',
+    });
+    await created.committed;
+    await (
+      await fer.repos.profiles.setActiveGroup(fer.uid, created.value.groupId)
+    ).committed;
+
+    const profile = await waitFor<Profile | null>(
+      (cb) => fer.repos.profiles.subscribe(fer.uid, cb),
+      (p) => p?.activeGroupId === created.value.groupId,
+    );
+    expect(profile).toEqual({
+      nickname: 'Fer',
+      avatarId: 'kikko',
+      activeGroupId: created.value.groupId,
+    });
+  });
+
+  it('sin red: grupo y grupo activo quedan en la caché y suben en orden al reconectar', async () => {
+    const gabi = await player('gabi');
+    await (
+      await gabi.repos.profiles.save(gabi.uid, { nickname: 'Gabi', avatarId: 'shippo' })
+    ).committed;
+    await disableNetwork(gabi.services.db);
+
+    const created = await gabi.repos.groups.create({
+      name: 'Sin red',
+      creatorUid: gabi.uid,
+      nickname: 'Gabi',
+      avatarId: 'shippo',
+    });
+    const active = await gabi.repos.profiles.setActiveGroup(gabi.uid, created.value.groupId);
+    expect(
+      await waitFor<Profile | null>(
+        (cb) => gabi.repos.profiles.subscribe(gabi.uid, cb),
+        (p) => p?.activeGroupId === created.value.groupId,
+      ),
+    ).not.toBeNull();
+
+    await enableNetwork(gabi.services.db);
+    await expect(created.committed).resolves.toBeUndefined();
+    await expect(active.committed).resolves.toBeUndefined();
+  });
+
+  it('no deja apuntar a un grupo del que no es miembro', async () => {
+    const hugo = await player('hugo');
+    const ines = await player('ines');
+    await (
+      await hugo.repos.profiles.save(hugo.uid, { nickname: 'Hugo', avatarId: 'sol' })
+    ).committed;
+    await (
+      await ines.repos.profiles.save(ines.uid, { nickname: 'Inés', avatarId: 'luna' })
+    ).committed;
+    const created = await ines.repos.groups.create({
+      name: 'De Inés',
+      creatorUid: ines.uid,
+      nickname: 'Inés',
+      avatarId: 'luna',
+    });
+    await created.committed;
+
+    const attempt = await hugo.repos.profiles.setActiveGroup(hugo.uid, created.value.groupId);
+    await expect(attempt.committed).rejects.toMatchObject({ code: 'permission-denied' });
   });
 });

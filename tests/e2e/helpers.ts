@@ -1,0 +1,39 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+/** Emulador de Auth que levanta `pnpm e2e` (proyecto demo, sin cuentas reales). */
+const AUTH = 'http://127.0.0.1:9099';
+const EMULATOR_PROJECT = 'demo-tabi-quest';
+
+/** Último enlace de inicio de sesión que el emulador "envió" a `email` (no manda correos de verdad). */
+export async function lastLinkFor(request: APIRequestContext, email: string): Promise<string> {
+  const res = await request.get(`${AUTH}/emulator/v1/projects/${EMULATOR_PROJECT}/oobCodes`);
+  const { oobCodes } = (await res.json()) as {
+    oobCodes: { email: string; requestType: string; oobLink: string }[];
+  };
+  const link = oobCodes.filter((c) => c.email === email && c.requestType === 'EMAIL_SIGNIN').at(-1);
+  if (!link) throw new Error(`El emulador no tiene enlace para ${email}`);
+  return link.oobLink;
+}
+
+/** Correo único por proyecto (Android, iPhone) y corrida: corren en paralelo contra el mismo emulador. */
+export function uniqueEmail(name: string, project: string): string {
+  return `${name}.${project}.${Date.now()}@gmail.com`;
+}
+
+/** Desde la pantalla de login: pide el enlace y lo pega (el camino de la PWA en iPhone, ADR-003). */
+export async function signInWithPastedLink(page: Page, request: APIRequestContext, email: string) {
+  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  await page.getByLabel('Correo').fill(email);
+  await page.getByRole('button', { name: 'Enviarme el enlace' }).click();
+  await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
+  await page.getByLabel('Pega aquí el enlace que te llegó').fill(await lastLinkFor(request, email));
+  await page.getByRole('button', { name: 'Entrar con el enlace' }).click();
+}
+
+/** En el Prólogo: apodo y avatar. */
+export async function createTraveler(page: Page, nickname: string, avatarLabel: string) {
+  await expect(page.getByRole('heading', { name: 'Crea tu viajero' })).toBeVisible();
+  await page.getByLabel('Apodo').fill(nickname);
+  await page.getByText(avatarLabel).click();
+  await page.getByRole('button', { name: 'Empezar el viaje' }).click();
+}

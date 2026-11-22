@@ -24,7 +24,7 @@ describe('Prólogo', () => {
     await user.click(screen.getByRole('button', { name: 'Empezar el viaje' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/g/g1/wishlist'));
-    expect(store.get('ana')).toEqual({ nickname: 'Ana', avatarId: 'nami' });
+    expect(store.get('ana')).toEqual({ nickname: 'Ana', avatarId: 'nami', activeGroupId: null });
     expect(profiles.save).toHaveBeenCalledWith('ana', { nickname: 'Ana', avatarId: 'nami' });
   });
 
@@ -119,7 +119,7 @@ describe('portada', () => {
     renderAt('/');
     expect(await screen.findByRole('img', { name: 'Flor de cerezo' })).toBeInTheDocument();
     expect(screen.getByText('Ana')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver la vista previa' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Crear el grupo del viaje' })).toBeInTheDocument();
   });
 
   it('sin perfil invita a crear el viajero', async () => {

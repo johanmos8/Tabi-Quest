@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import type { SessionUser } from '@data/index';
 import { SignOutButton, useSession } from '@features/auth';
 import { useMyProfile } from '@features/profile';
@@ -7,7 +7,7 @@ import { Card, Hanko } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { InstallGuide } from '@features/install/InstallGuide';
 import { OfflineBanner } from './OfflineBanner';
-import { groupPath, PREVIEW_GROUP_ID } from './paths';
+import { groupPath } from './paths';
 
 const linkButton = cn(
   TOUCH_TARGET,
@@ -15,9 +15,8 @@ const linkButton = cn(
 );
 
 /**
- * Portada provisional (T-002/T-005/T-009/T-012/T-013). Sin sesión lleva al login; sin perfil, al Prólogo;
- * con perfil, a la vista previa de la navegación con un grupo de ejemplo, hasta que existan "crear grupo"
- * (T-014) y "unirse" (T-015).
+ * Portada (T-002/T-005/T-009/T-012/T-013/T-014). Sin sesión lleva al login; sin perfil, al Prólogo; sin
+ * grupo, a crearlo (unirse con link llega en T-015); con grupo, entra directo en él.
  */
 export function Welcome() {
   const { state } = useSession();
@@ -64,13 +63,18 @@ export function Welcome() {
 function SignedIn({ user }: { user: SessionUser }) {
   const profile = useMyProfile(user.uid);
   const account = user.email ?? user.displayName ?? 'invitado';
+  const me = profile.status === 'ready' ? profile.profile : null;
+
+  // T-014: con grupo, la app abre directo en él (también la PWA instalada, que arranca en "/").
+  if (me?.activeGroupId) return <Navigate to={groupPath(me.activeGroupId, 'home')} replace />;
+
   return (
     <div className="flex flex-col gap-3">
-      {profile.status === 'ready' && profile.profile ? (
+      {me ? (
         <div className="flex items-center gap-3">
-          <Avatar id={profile.profile.avatarId} />
+          <Avatar id={me.avatarId} />
           <div>
-            <p className="font-bold">{profile.profile.nickname}</p>
+            <p className="font-bold">{me.nickname}</p>
             <p className="text-sm text-muted">{account}</p>
           </div>
         </div>
@@ -79,14 +83,20 @@ function SignedIn({ user }: { user: SessionUser }) {
           Entraste como <strong className="text-text">{account}</strong>.
         </p>
       )}
-      {profile.status === 'ready' && !profile.profile ? (
+      {profile.status === 'ready' && !me && (
         <Link to="/onboarding" className={linkButton}>
           Crea tu viajero
         </Link>
-      ) : (
-        <Link to={groupPath(PREVIEW_GROUP_ID, 'home')} className={linkButton}>
-          Ver la vista previa
-        </Link>
+      )}
+      {me && (
+        <>
+          <Link to="/new-group" className={linkButton}>
+            Crear el grupo del viaje
+          </Link>
+          <p className="text-sm text-muted">
+            ¿Te invitaron? Abre el link que te mandaron por WhatsApp.
+          </p>
+        </>
       )}
       <SignOutButton />
     </div>

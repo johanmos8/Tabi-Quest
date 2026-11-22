@@ -33,11 +33,11 @@ describe('App · portada provisional', () => {
     ).toBeInTheDocument();
   });
 
-  it('enlaza a la vista previa de la navegación', async () => {
+  it('sin grupo, ofrece crear el grupo del viaje (T-014)', async () => {
     renderAt('/');
-    expect(await screen.findByRole('link', { name: 'Ver la vista previa' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Crear el grupo del viaje' })).toHaveAttribute(
       'href',
-      '/g/vista-previa/home',
+      '/new-group',
     );
   });
 

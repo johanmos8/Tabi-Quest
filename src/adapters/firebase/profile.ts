@@ -2,7 +2,7 @@ import { doc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore
 import { validateProfile } from '@domain/profile';
 import { DataError } from '@data/subscription';
 import { parseProfile, type ProfileRepository } from '@data/profile';
-import { subscribeDoc, writeResult } from './subscribe';
+import { localWriteApplied, subscribeDoc, writeResult } from './subscribe';
 
 /** `ProfileRepository` sobre Firestore (T-013). */
 export function createFirestoreProfiles(db: Firestore): ProfileRepository {
@@ -17,12 +17,28 @@ export function createFirestoreProfiles(db: Firestore): ProfileRepository {
         throw new DataError('invalid-argument', message);
       }
       // merge: el documento tendrá más campos con el tiempo (skin, notificaciones…) y esto no los pisa.
+      const ref = doc(db, 'users', uid);
       const commit = setDoc(
-        doc(db, 'users', uid),
+        ref,
         { ...result.value, updatedAt: serverTimestamp() },
         { merge: true },
       );
-      return writeResult(result.value, commit);
+      const written = writeResult(result.value, commit);
+      await localWriteApplied(ref);
+      return written;
+    },
+
+    async setActiveGroup(uid, groupId) {
+      if (!groupId) throw new DataError('invalid-argument', 'Falta el grupo.');
+      const ref = doc(db, 'users', uid);
+      const commit = setDoc(
+        ref,
+        { activeGroupId: groupId, updatedAt: serverTimestamp() },
+        { merge: true },
+      );
+      const written = writeResult(undefined, commit);
+      await localWriteApplied(ref);
+      return written;
     },
   };
 }

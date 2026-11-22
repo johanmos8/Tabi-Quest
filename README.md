@@ -74,7 +74,7 @@ Detalle en `specs/design.md`.
 | T-011 · T-017 · T-021 Dominio de M1           | ✅                                                  |
 | T-012 Login y sesión                          | ⚙️ Hecho contra el emulador; Google espera T-006    |
 | T-013 Prólogo: apodo y avatar                 | ✅ (falta probar en teléfono real)                  |
-| T-014 Crear grupo                             | ⚙️ Datos y reglas listos; falta la pantalla         |
+| T-014 Crear grupo                             | ✅ (falta probar en teléfono real)                  |
 | T-019 Propuestas: repositorio y reglas        | ✅                                                  |
 | T-015 Unirse · T-022 Votar                    | ⚙️ Datos y reglas listos; faltan las pantallas      |
 | T-029 Decisiones: modelo y reglas             | ✅                                                  |
