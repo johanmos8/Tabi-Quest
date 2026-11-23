@@ -24,6 +24,16 @@ export function generateInviteCode(randomBytes: RandomBytes = cryptoRandomBytes)
   return code;
 }
 
+/** Ruta del link de invitación (T-016 · ACC-02.1); `/join/:code` funciona sin sesión (T-015). */
+export function invitePath(code: string): string {
+  return `/join/${code}`;
+}
+
+/** Texto listo para WhatsApp: el link primero, y el código por si el link no abre. */
+export function inviteShareText(groupName: string, url: string, code: string): string {
+  return `¡Únete a «${groupName}» en Tabi Quest para planear el viaje a Japón! Abre el link: ${url} (o entra con el código ${code}).`;
+}
+
 /** Normaliza lo que la persona escribe: mayúsculas, sin espacios ni guiones. */
 export function normalizeInviteCode(input: string): string {
   return input.toUpperCase().replace(/[\s-]/g, '');

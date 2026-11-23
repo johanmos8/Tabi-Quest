@@ -8,6 +8,7 @@ import type { AuthRepository, GroupRepository, ProfileRepository } from '@data/i
 import { SessionProvider } from '@features/auth';
 import { ToastProvider } from '@ui/components';
 import { createFakeAuth } from './fakeAuth';
+import { createFakeGroups } from './fakeGroups';
 import { createFakeProfiles } from './fakeProfiles';
 
 export interface RenderOptions {
@@ -15,7 +16,7 @@ export interface RenderOptions {
   auth?: AuthRepository;
   /** Perfiles falsos; por defecto Ana ya tiene perfil. */
   profiles?: ProfileRepository;
-  /** Grupos falsos (crear, unirse…); por defecto, vacío. */
+  /** Grupos falsos (crear, unirse…); por defecto, el grupo g1 de createFakeGroups. */
   groups?: Partial<GroupRepository>;
   onSignedOut?: () => void;
 }
@@ -25,7 +26,11 @@ export function renderAt(path: string, options: RenderOptions = {}) {
   const auth = options.auth ?? createFakeAuth().auth;
   const profiles = options.profiles ?? createFakeProfiles().profiles;
   // Las pantallas que aún no usan datos del grupo solo necesitan sesión y perfil.
-  const container = { auth, profiles, groups: options.groups ?? {} } as unknown as AppContainer;
+  const container = {
+    auth,
+    profiles,
+    groups: { ...createFakeGroups().groups, ...options.groups },
+  } as unknown as AppContainer;
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const result = render(
     <AppContainerProvider container={container}>

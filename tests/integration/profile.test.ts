@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { readFirebaseConfig } from '../../src/adapters/firebase/config';
 import { initFirebase, type FirebaseServices } from '../../src/adapters/firebase/init';
 import { createFirebaseRepositories } from '../../src/adapters/firebase/repositories';
-import type { Profile, Repositories, SubscribeCallbacks } from '../../src/data/index';
+import type { Group, Profile, Repositories, SubscribeCallbacks } from '../../src/data/index';
 import { DataError } from '../../src/data/subscription';
 
 /**
@@ -248,5 +248,44 @@ describe('unirse y recordarlo (T-015)', () => {
       mia.repos.groups.join('K7MPQ2', { uid: mia.uid, nickname: 'Mía', avatarId: 'sol' }),
     ).rejects.toMatchObject({ code: 'unavailable' });
     await enableNetwork(mia.services.db);
+  });
+});
+
+describe('regenerar la invitación (T-016)', () => {
+  it('el código viejo queda "inválido o vencido", el nuevo sirve y solo el organizador regenera', async () => {
+    const nora = await player('nora');
+    const omar = await player('omar');
+    const paz = await player('paz');
+    const created = await nora.repos.groups.create({
+      name: 'De Nora',
+      creatorUid: nora.uid,
+      nickname: 'Nora',
+      avatarId: 'sol',
+    });
+    await created.committed;
+    const old = created.value.inviteCode;
+    await (
+      await omar.repos.groups.join(old, { uid: omar.uid, nickname: 'Omar', avatarId: 'luna' })
+    ).committed;
+
+    await expect(
+      omar.repos.groups.regenerateInviteCode(created.value.groupId),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    const { inviteCode } = await nora.repos.groups.regenerateInviteCode(created.value.groupId);
+    expect(inviteCode).not.toBe(old);
+
+    await expect(
+      paz.repos.groups.join(old, { uid: paz.uid, nickname: 'Paz', avatarId: 'nami' }),
+    ).rejects.toMatchObject({ code: 'not-found', message: 'Código inválido o vencido.' });
+    await (
+      await paz.repos.groups.join(inviteCode, { uid: paz.uid, nickname: 'Paz', avatarId: 'nami' })
+    ).committed;
+
+    // Omar, que entró con el código viejo, sigue viendo el grupo con el código nuevo.
+    const group = await waitFor<Group | null>(
+      (cb) => omar.repos.groups.subscribe(created.value.groupId, cb),
+      (g) => g?.inviteCode === inviteCode,
+    );
+    expect(group?.memberCount).toBe(3);
   });
 });

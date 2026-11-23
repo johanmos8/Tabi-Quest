@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   increment,
   serverTimestamp,
   writeBatch,
@@ -25,7 +26,7 @@ import {
   writeResult,
 } from './subscribe';
 
-/** `GroupRepository` sobre Firestore (T-014, T-015). */
+/** `GroupRepository` sobre Firestore (T-014, T-015, T-016). */
 export function createFirestoreGroups(db: Firestore): GroupRepository {
   return {
     async create(input) {
@@ -87,6 +88,29 @@ export function createFirestoreGroups(db: Firestore): GroupRepository {
       const written = writeResult({ groupId, alreadyMember: false }, commit);
       await localWriteApplied(memberRef);
       return written;
+    },
+
+    async regenerateInviteCode(groupId) {
+      const groupRef = doc(db, 'groups', groupId);
+      // Del servidor: con el código de la caché podría borrarse uno que ya no es el vigente.
+      const snap = await getDocFromServer(groupRef).catch((error: unknown) => {
+        throw toDataError(error);
+      });
+      const old: unknown = snap.data()?.inviteCode;
+      if (!snap.exists() || typeof old !== 'string') {
+        throw new DataError('not-found', 'No encontramos el grupo.');
+      }
+      let inviteCode = generateInviteCode();
+      while (inviteCode === old) inviteCode = generateInviteCode();
+
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'inviteCodes', inviteCode), { groupId });
+      batch.update(groupRef, { inviteCode });
+      batch.delete(doc(db, 'inviteCodes', old));
+      await batch.commit().catch((error: unknown) => {
+        throw toDataError(error);
+      });
+      return { inviteCode };
     },
 
     subscribe(groupId, callbacks) {

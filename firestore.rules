@@ -326,6 +326,11 @@ service cloud.firestore {
         && incoming().keys().hasOnly(['groupId'])
         && me() in getAfter(groupPath(incoming().groupId)).data.ownerIds
         && getAfter(groupPath(incoming().groupId)).data.inviteCode == code;
+      // Regenerar (T-016 · ACC-02.5): el organizador borra el código viejo en el mismo batch en que el
+      // grupo pasa a otro, así el viejo deja de existir al instante ("Código inválido o vencido").
+      allow delete: if signedIn()
+        && me() in get(groupPath(resource.data.groupId)).data.ownerIds
+        && getAfter(groupPath(resource.data.groupId)).data.inviteCode != code;
     }
 
     // ---------------------------------------------------------------- perfil (T-013)

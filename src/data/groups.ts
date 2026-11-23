@@ -43,6 +43,12 @@ export interface GroupRepository {
     code: string,
     input: JoinGroupInput,
   ): Promise<WriteResult<{ groupId: string; alreadyMember: boolean }>>;
+  /**
+   * Regenera el código (T-016 · ACC-02.5), solo el organizador: el grupo pasa al nuevo y el viejo se
+   * borra en el mismo batch. Necesita red y espera al servidor antes de mostrar el nuevo (con un código
+   * solo en la caché nadie podría unirse). Rechaza con `unavailable` sin red o `permission-denied`.
+   */
+  regenerateInviteCode(groupId: string): Promise<{ inviteCode: string }>;
   /** Emite null si el grupo no existe; `permission-denied` si no eres miembro. */
   subscribe(groupId: string, callbacks: SubscribeCallbacks<Group | null>): Unsubscribe;
   subscribeMembers(groupId: string, callbacks: SubscribeCallbacks<Member[]>): Unsubscribe;

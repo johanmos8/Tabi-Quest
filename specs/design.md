@@ -508,7 +508,7 @@ match /groups/{gid} {
   }
   match /sent/{k} { allow read, write: if false; }        // solo Admin SDK
 }
-match /inviteCodes/{code} { allow get: if signedIn(); allow list: if false; }
+match /inviteCodes/{code} { allow get: if signedIn(); allow list: if false; }  // + create y delete del organizador (T-014, T-016)
 match /users/{uid}/{document=**} { allow read, write: if request.auth.uid == uid; }
 ```
 
@@ -561,6 +561,7 @@ stateDiagram-v2
 
 - **`value` de una escritura = ya está en el teléfono.** Los adaptadores esperan `localWriteApplied(ref)` (`adapters/firebase/subscribe.ts`, una lectura de caché que Firestore atiende después de la escritura) antes de devolver `value`. Sin eso, una recarga inmediata podía perder la escritura en WebKit (lo destapó el E2E de T-014). Se aplica a crear y unirse a un grupo y al perfil; el resto de escrituras lo adopta cuando su pantalla navegue o recargue justo después.
 - **Unirse espera al servidor (T-015).** Unirse ya necesita red (consultar `inviteCodes`), así que la pantalla espera `committed` antes de recordar el grupo: así puede decir que el código cambió o que el grupo está lleno en vez de entrar a un grupo que el servidor rechazó. Sin red avisa sin intentarlo. El código de un link abierto sin sesión se guarda en `localStorage` (`jq.pendingInvite`) porque el enlace del correo vuelve en otra navegación sin el estado del router; la portada lo retoma y se borra al terminar el intento, salga como salga.
+- **Regenerar el código (T-016).** Un solo batch: crea `inviteCodes/{nuevo}`, cambia `groups/{gid}.inviteCode` y borra `inviteCodes/{viejo}`. Borrar el viejo hace que el link anterior dé "Código inválido o vencido" (ACC-02.4) en vez de un rechazo del servidor. La regla de `delete` exige ser organizador del grupo al que apunta el código y que el grupo ya no lo use después del batch. Se lee el grupo del servidor antes (no de la caché) y se espera la confirmación: un código que solo está en el teléfono no le sirve a nadie, así que regenerar necesita red.
 - **Indicador de pendientes** (OFF-01.4): el adaptador cuenta las escrituras emitidas y aún no confirmadas (`await` de la promesa de `setDoc`/`updateDoc`), persistido en IndexedDB, y lo combina con `metadata.hasPendingWrites`.
 - **Fotos:** se guardan primero en el outbox con id local. El documento (log o completion) se escribe de inmediato con `photoRefs: ['local:abc']`. Al subir, el adaptador reemplaza `local:abc` por la referencia de Cloudinary. Los reintentos usan backoff exponencial y se disparan con el evento `online`, al traer la app al frente y cada 60 s con la app abierta. iOS no admite Background Sync, así que no se depende de él.
 - **Orden:** Firestore mantiene el orden de las escrituras de un mismo cliente.

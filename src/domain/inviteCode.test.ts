@@ -5,6 +5,8 @@ import {
   INVITE_CODE_LENGTH,
   isValidInviteCode,
   normalizeInviteCode,
+  invitePath,
+  inviteShareText,
 } from './inviteCode';
 
 describe('generateInviteCode', () => {
@@ -56,5 +58,18 @@ describe('normalizeInviteCode / isValidInviteCode', () => {
     expect(isValidInviteCode('AB3K9XZ')).toBe(false);
     expect(isValidInviteCode('AB0K9X')).toBe(false);
     expect(isValidInviteCode('ABLK9X')).toBe(false);
+  });
+});
+
+describe('link y mensaje de invitación (T-016)', () => {
+  it('el link lleva a /join con el código', () => {
+    expect(invitePath('K7MPQ2')).toBe('/join/K7MPQ2');
+  });
+
+  it('el mensaje para WhatsApp trae el grupo, el link y el código', () => {
+    const text = inviteShareText('Los 6 a Japón', 'https://x.app/join/K7MPQ2', 'K7MPQ2');
+    expect(text).toContain('«Los 6 a Japón»');
+    expect(text).toContain('https://x.app/join/K7MPQ2');
+    expect(text).toContain('código K7MPQ2');
   });
 });

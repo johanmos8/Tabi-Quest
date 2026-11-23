@@ -65,6 +65,7 @@ export function createAppContainer(load: RepositoriesLoader = loadFirebase): App
     groups: {
       create: async (input) => (await repos()).groups.create(input),
       join: async (code, input) => (await repos()).groups.join(code, input),
+      regenerateInviteCode: async (groupId) => (await repos()).groups.regenerateInviteCode(groupId),
       subscribe: (groupId, callbacks) =>
         lazy<Group | null>((r) => (cb) => r.groups.subscribe(groupId, cb), callbacks),
       subscribeMembers: (groupId, callbacks) =>

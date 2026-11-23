@@ -77,6 +77,7 @@ Detalle en `specs/design.md`.
 | T-014 Crear grupo                             | ✅ (falta probar en teléfono real)                  |
 | T-019 Propuestas: repositorio y reglas        | ✅                                                  |
 | T-015 Unirse por link o código                | ✅ (falta probar en teléfono real)                  |
+| T-016 Compartir y regenerar invitación        | ✅ (falta probar en teléfono real)                  |
 | T-022 Votar                                   | ⚙️ Datos y reglas listos; falta la pantalla         |
 | T-029 Decisiones: modelo y reglas             | ✅                                                  |
 | T-031 Cierre y empate de decisiones           | ⚙️ Datos y reglas listos; falta la pestaña          |

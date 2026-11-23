@@ -1,7 +1,8 @@
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Card, EmptyState, Hanko } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { SignOutButton } from '@features/auth';
+import { InviteCard } from '@features/groups';
 import { InstallGuide } from '@features/install/InstallGuide';
 
 /**
@@ -73,14 +74,17 @@ const MORE_ITEMS = [
   { title: 'Presupuesto', text: 'Costo por persona y por día, en yenes y pesos.' },
   { title: 'Reservas', text: 'Vuelos, alojamiento y entradas con responsable y fecha límite.' },
   { title: 'Frases y Modo taxista', text: 'Japonés útil y direcciones a pantalla completa.' },
-  { title: 'Grupo e invitación', text: 'Miembros y link para invitar por WhatsApp.' },
   { title: 'Perfil', text: 'Apodo, avatar, estilo y notificaciones.' },
 ] as const;
 
 export function MorePage() {
+  const { gid = '' } = useParams();
   return (
     <>
       <PageHeader title="Más" />
+      <div className="mb-6">
+        <InviteCard groupId={gid} />
+      </div>
       <ul className="flex flex-col gap-2">
         {MORE_ITEMS.map((item) => (
           <Card as="li" key={item.title} className="flex items-center gap-3">
