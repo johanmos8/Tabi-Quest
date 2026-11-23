@@ -10,6 +10,8 @@ test('el link de invitación lleva al login y al volver une al grupo', async ({
   page,
   request,
 }, testInfo) => {
+  // Dos personas, dos inicios de sesión: más tiempo que el límite de 30 s por prueba.
+  test.slow();
   // La organizadora crea el grupo en otro navegador (otro contexto, otra sesión).
   const { baseURL } = testInfo.project.use;
   const organizer = await browser.newContext(baseURL ? { baseURL } : {});

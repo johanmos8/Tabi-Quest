@@ -59,6 +59,12 @@ export function createFakeProposals(initial: Proposal[] = []) {
       emit();
       return Promise.resolve({ value: { id }, committed: Promise.resolve() });
     }),
+    vote: vi.fn<ProposalRepository['vote']>((_groupId, proposalId, uid, vote) => {
+      const i = store.findIndex((p) => p.id === proposalId);
+      if (i >= 0) store[i] = { ...store[i]!, votes: { ...store[i]!.votes, [uid]: vote } };
+      emit();
+      return Promise.resolve({ value: undefined, committed: Promise.resolve() });
+    }),
   };
   return { proposals, store };
 }

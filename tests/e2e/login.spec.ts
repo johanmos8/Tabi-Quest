@@ -31,7 +31,11 @@ test('entra con el enlace pegado, crea su viajero, sigue con sesión al recargar
   await expect(page.getByRole('img', { name: 'Montaña' })).toBeVisible();
 
   // design §4.2: cerrar sesión vuelve a la portada sin sesión.
+  // Cerrar sesión borra la caché y recarga la portada: esperar esa navegación antes de ir a otra.
+  const reloaded = page.waitForEvent('framenavigated');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await reloaded;
+  await page.waitForLoadState();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await page.goto('/g/demo/home');
   await expect(page).toHaveURL(/\/login$/);

@@ -24,11 +24,12 @@ test('propone con título y categoría y la propuesta queda en la wishlist', asy
   await page.getByRole('button', { name: 'Proponer' }).first().click();
 
   await expect(page).toHaveURL(/\/wishlist$/);
-  const item = page.getByRole('list', { name: 'Propuestas' }).getByRole('listitem');
+  // Solo el primer nivel: dentro de cada propuesta hay otra lista (quién votó qué).
+  const item = page.getByRole('list', { name: 'Propuestas' }).locator(':scope > li');
   await expect(item).toHaveCount(1);
   await expect(item).toContainText('Fushimi Inari al amanecer');
   await expect(item).toContainText('Templo o santuario · Por definir');
-  await expect(item).toContainText('1 quiere');
+  await expect(item).toContainText('Puntaje +1');
 
   // Sigue ahí al recargar (y llegó al servidor: la lista se lee de nuevo).
   await page.reload();

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatScore,
+  VOTE_OPTIONS,
   deriveProposalStatus,
   majority,
   PROPOSAL_STATUS_LABEL,
@@ -242,5 +244,23 @@ describe('settlementFor (T-025, PLAN-04.6)', () => {
   it('no vuelve a asentar ni pisa el override del organizador', () => {
     expect(settlementFor(input('++++..', { settledStatus: 'approved' }))).toBeNull();
     expect(settlementFor(input('----..', { manualStatus: 'approved' }))).toBeNull();
+  });
+});
+
+describe('votos en pantalla (T-022)', () => {
+  it('las tres opciones en orden: Quiero, Me da igual, Paso', () => {
+    expect(VOTE_OPTIONS.map((o) => [o.vote, o.label])).toEqual([
+      [1, 'Quiero'],
+      [0, 'Me da igual'],
+      [-1, 'Paso'],
+    ]);
+  });
+
+  it.each([
+    [3, '+3'],
+    [0, '0'],
+    [-2, '−2'],
+  ])('puntaje %i → %s', (score, text) => {
+    expect(formatScore(score)).toBe(text);
   });
 });

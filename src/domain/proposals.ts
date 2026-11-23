@@ -10,6 +10,20 @@ export type Vote = -1 | 0 | 1;
 /** `votes.{uid}` dentro de la propuesta. Cada miembro escribe solo su clave. */
 export type Votes = Readonly<Record<string, Vote>>;
 
+/** PLAN-03.1, en el orden de los botones. */
+export const VOTE_OPTIONS: readonly { vote: Vote; label: string }[] = [
+  { vote: 1, label: 'Quiero' },
+  { vote: 0, label: 'Me da igual' },
+  { vote: -1, label: 'Paso' },
+];
+
+/** "+3", "0", "−2": el puntaje con signo (PLAN-03.3, PLAN-04.1). */
+export function formatScore(score: number): string {
+  if (score > 0) return `+${score}`;
+  if (score < 0) return `−${Math.abs(score)}`;
+  return '0';
+}
+
 export type ProposalStatus = 'open' | 'approved' | 'discarded' | 'no-consensus';
 
 /** Textos de la UI (100 % en español). */

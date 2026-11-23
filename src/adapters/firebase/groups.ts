@@ -56,9 +56,11 @@ export function createFirestoreGroups(db: Firestore): GroupRepository {
       const member = buildJoinMember(input);
       if (!member.ok) throw new DataError('invalid-argument', member.error);
 
-      const invite = await getDocFromServer(doc(db, 'inviteCodes', code)).catch((error: unknown) => {
-        throw toDataError(error);
-      });
+      const invite = await getDocFromServer(doc(db, 'inviteCodes', code)).catch(
+        (error: unknown) => {
+          throw toDataError(error);
+        },
+      );
       const groupId: unknown = invite.data()?.groupId;
       if (!invite.exists() || typeof groupId !== 'string') {
         throw new DataError('not-found', INVALID_CODE_MESSAGE);

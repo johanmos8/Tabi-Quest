@@ -79,7 +79,7 @@ Detalle en `specs/design.md`.
 | T-015 Unirse por link o código                | ✅ (falta probar en teléfono real)                  |
 | T-016 Compartir y regenerar invitación        | ✅ (falta probar en teléfono real)                  |
 | T-020 Formulario de propuesta                 | ✅ (falta probar en teléfono real)                  |
-| T-022 Votar                                   | ⚙️ Datos y reglas listos; falta la pantalla         |
+| T-022 Votar                                   | ✅ (falta probar en teléfono real)                  |
 | T-029 Decisiones: modelo y reglas             | ✅                                                  |
 | T-031 Cierre y empate de decisiones           | ⚙️ Datos y reglas listos; falta la pestaña          |
 | T-025 Feed de aprobaciones y decisiones       | ⚙️ Datos y reglas listos; falta el hook de la UI    |

@@ -1,20 +1,24 @@
 import { useParams } from 'react-router';
-import type { Proposal } from '@data/index';
+import type { Member, Proposal } from '@data/index';
+import { useSessionUser } from '@features/auth';
 import { useGroup } from '@features/groups';
 import { cityLabel } from '@domain/groups';
 import { formatCop, formatJpy, fromJpy, type EffectiveRates } from '@domain/money';
 import { PROPOSAL_CATEGORY_LABEL } from '@domain/proposalDraft';
 import { Card, EmptyState, PageHeader } from '@ui/components';
 import { useEffectiveRates, useProposals } from './useWishlistData';
+import { VoteBar } from './VoteBar';
 
 /**
- * Wishlist (T-020): las propuestas del grupo en tiempo real, las más nuevas primero. Votar (T-022),
- * filtros y orden (T-024) llegan en sus tareas.
+ * Wishlist (T-020, T-022): las propuestas del grupo en tiempo real, las más nuevas primero, con
+ * botones para votar. Filtros y orden llegan en T-024.
  */
 export function WishlistPage() {
   const { gid = '' } = useParams();
   const state = useProposals(gid);
   const group = useGroup(gid);
+  const user = useSessionUser();
+  const members = group.status === 'ready' ? group.members : [];
   const rates = useEffectiveRates(group.status === 'ready' ? group.group?.trip.planningRate : null);
 
   return (
@@ -39,7 +43,14 @@ export function WishlistPage() {
           </p>
           <ul aria-label="Propuestas" className="flex flex-col gap-2 pb-24">
             {newestFirst(state.proposals).map((p) => (
-              <ProposalItem key={p.id} proposal={p} rates={rates} />
+              <ProposalItem
+                key={p.id}
+                groupId={gid}
+                proposal={p}
+                rates={rates}
+                members={members}
+                uid={user.uid}
+              />
             ))}
           </ul>
         </>
@@ -48,8 +59,19 @@ export function WishlistPage() {
   );
 }
 
-function ProposalItem({ proposal, rates }: { proposal: Proposal; rates: EffectiveRates | null }) {
-  const wants = Object.values(proposal.votes).filter((v) => v === 1).length;
+function ProposalItem({
+  groupId,
+  proposal,
+  rates,
+  members,
+  uid,
+}: {
+  groupId: string;
+  proposal: Proposal;
+  rates: EffectiveRates | null;
+  members: readonly Member[];
+  uid: string;
+}) {
   return (
     <Card as="li" className="flex flex-col gap-1">
       <h2 className="font-bold">{proposal.title}</h2>
@@ -67,7 +89,9 @@ function ProposalItem({ proposal, rates }: { proposal: Proposal; rates: Effectiv
           )}
         </p>
       )}
-      <p className="text-sm text-muted">{wants === 1 ? '1 quiere' : `${wants} quieren`}</p>
+      <div className="mt-2">
+        <VoteBar groupId={groupId} proposal={proposal} members={members} uid={uid} />
+      </div>
     </Card>
   );
 }

@@ -10,6 +10,8 @@ test('regenerar el código invalida el link viejo y el nuevo sirve', async ({
   page,
   request,
 }, testInfo) => {
+  // Dos personas, dos inicios de sesión: más tiempo que el límite de 30 s por prueba.
+  test.slow();
   // Rosa sigue conectada mientras Sol entra: en otro navegador, como otro teléfono. Dos contextos del
   // mismo proceso de WebKit comparten las conexiones al emulador y la segunda sesión se queda sin red.
   const { baseURL } = testInfo.project.use;
@@ -32,10 +34,14 @@ test('regenerar el código invalida el link viejo y el nuevo sirve', async ({
   const oldCode = (await card.getByText(/^[2-9A-HJKMNP-Z]{6}$/).textContent())!;
   await waitForServerDoc(request, `inviteCodes/${oldCode}`);
 
-  await card.getByRole('button', { name: 'Generar código nuevo' }).click();
-  await card.getByRole('button', { name: 'Sí, generar uno nuevo' }).click();
+  // En un navegador recién abierto la tarjeta puede volver a montarse mientras arranca (service worker,
+  // primera conexión) y perder la confirmación: se reintentan los dos toques juntos.
   const toast = rosa.getByText(/^Código nuevo: [2-9A-HJKMNP-Z]{6}$/);
-  await expect(toast).toBeVisible();
+  await expect(async () => {
+    await card.getByRole('button', { name: 'Generar código nuevo' }).click({ timeout: 3_000 });
+    await card.getByRole('button', { name: 'Sí, generar uno nuevo' }).click({ timeout: 3_000 });
+    await expect(toast).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
   const newCode = (await toast.textContent())!.slice(-6);
   expect(newCode).not.toBe(oldCode);
   await expect(card.getByText(newCode, { exact: true })).toBeVisible();

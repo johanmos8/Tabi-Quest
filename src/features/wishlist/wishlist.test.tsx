@@ -15,6 +15,12 @@ async function openForm(options: Parameters<typeof renderAt>[1] = {}) {
   return result;
 }
 
+/** Las propuestas (primer nivel de la lista; dentro hay otra lista con quién votó). */
+async function proposalItems(): Promise<HTMLElement[]> {
+  const list = await screen.findByRole('list', { name: 'Propuestas' });
+  return Array.from(list.children) as HTMLElement[];
+}
+
 const proponer = () => screen.getAllByRole('button', { name: 'Proponer' })[0]!;
 
 describe('nueva propuesta', () => {
@@ -37,10 +43,15 @@ describe('nueva propuesta', () => {
     });
     await waitFor(() => expect(router.state.location.pathname).toBe('/g/g1/wishlist'));
     expect(await screen.findByText('Propuesta creada')).toBeInTheDocument();
-    const item = within(screen.getByRole('list', { name: 'Propuestas' })).getByRole('listitem');
+    const [item] = await proposalItems();
+    if (!item) throw new Error('sin propuestas');
     expect(item).toHaveTextContent('Fushimi Inari al amanecer');
     expect(item).toHaveTextContent('Templo o santuario · Por definir');
-    expect(item).toHaveTextContent('1 quiere');
+    expect(item).toHaveTextContent('Puntaje +1');
+    expect(within(item).getByRole('button', { name: /^Quiero/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('ofrece las 10 categorías y la ciudad empieza en "Por definir" (PLAN-01.2, 01.3)', async () => {
@@ -203,14 +214,13 @@ describe('wishlist', () => {
       }),
     ]);
     renderAt('/g/g1/wishlist', { proposals, rates: createFakeRates(RATES).rates });
-    const items = within(await screen.findByRole('list', { name: 'Propuestas' })).getAllByRole(
-      'listitem',
-    );
+    const items = await proposalItems();
     expect(screen.getByText('2 propuestas')).toBeInTheDocument();
     expect(items[0]).toHaveTextContent('Nueva');
     expect(items[0]).toHaveTextContent('Comida · Kioto');
     expect(items[0]).toHaveTextContent('¥1.000 ≈ COP 27.000');
-    expect(items[0]).toHaveTextContent('2 quieren');
+    // Carla ya no es del grupo: su voto no cuenta (tallyVotes).
+    expect(items[0]).toHaveTextContent('Puntaje +2 · 2 de 2 votaron');
     expect(items[1]).toHaveTextContent('Antigua');
   });
 
