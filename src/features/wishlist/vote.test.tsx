@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DataError } from '@data/index';
 import { createFakeProposals, proposal } from '../../test/fakeProposals';
 import { axeViolations, renderAt } from '../../test/render';
-import { VOTE_FAILED_MESSAGE } from './VoteBar';
+import { VOTE_FAILED_MESSAGE } from './voteMessages';
 
 /** T-022 · PLAN-03.1–03.3, 03.5: votar Quiero / Me da igual / Paso y ver quién votó qué. */
 

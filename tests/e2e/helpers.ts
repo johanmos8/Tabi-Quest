@@ -49,3 +49,22 @@ export async function waitForServerDoc(request: APIRequestContext, path: string)
     )
     .toBe(200);
 }
+
+/** Espera a que una colección tenga `count` documentos en el servidor (p. ej. antes de cerrar un navegador). */
+export async function waitForServerCount(
+  request: APIRequestContext,
+  path: string,
+  count: number,
+): Promise<void> {
+  const url = `${FIRESTORE}/v1/projects/${EMULATOR_PROJECT}/databases/(default)/documents/${path}`;
+  await expect
+    .poll(
+      async () => {
+        const res = await request.get(url, { headers: { Authorization: 'Bearer owner' } });
+        const body = (await res.json()) as { documents?: unknown[] };
+        return body.documents?.length ?? 0;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(count);
+}

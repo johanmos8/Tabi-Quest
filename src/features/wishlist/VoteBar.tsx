@@ -5,8 +5,7 @@ import { formatScore, tallyVotes, VOTE_OPTIONS, type Vote } from '@domain/propos
 import { Avatar } from '@ui/avatars';
 import { useToast } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
-
-export const VOTE_FAILED_MESSAGE = 'No se pudo guardar tu voto. Vuelve a intentarlo.';
+import { VOTE_FAILED_MESSAGE } from './voteMessages';
 
 /**
  * Votar una propuesta (T-022 · PLAN-03.1–03.3): tres botones, el puntaje y quién votó qué con su

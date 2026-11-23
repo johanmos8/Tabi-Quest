@@ -3,7 +3,7 @@ import { LoginPage, RequireSession } from '@features/auth';
 import { JoinRoute, NewGroupPage } from '@features/groups';
 import { OnboardingPage, RequireProfile } from '@features/profile';
 import { AppShell } from '@features/shell/AppShell';
-import { NewProposalPage, WishlistPage } from '@features/wishlist';
+import { NewProposalPage, VoteQueuePage, WishlistPage } from '@features/wishlist';
 import {
   DecisionsPage,
   HomePage,
@@ -55,6 +55,7 @@ export const routes: RouteObject[] = [
       { path: 'home', element: <HomePage /> },
       { path: 'wishlist', element: <WishlistPage /> },
       { path: 'wishlist/new', element: <NewProposalPage /> },
+      { path: 'wishlist/vote', element: <VoteQueuePage /> },
       { path: 'itinerary', element: <ItineraryPage /> },
       { path: 'decisions', element: <DecisionsPage /> },
       { path: 'more', element: <MorePage /> },

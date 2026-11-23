@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  votingQueue,
   formatScore,
   VOTE_OPTIONS,
   deriveProposalStatus,
@@ -262,5 +263,52 @@ describe('votos en pantalla (T-022)', () => {
     [-2, '−2'],
   ])('puntaje %i → %s', (score, text) => {
     expect(formatScore(score)).toBe(text);
+  });
+});
+
+describe('votingQueue (T-023 · PLAN-03.4)', () => {
+  const members = ['ana', 'beto', 'carla', 'dani', 'eva', 'fer'];
+  const p = (id: string, votes: Votes, createdAt: number | null, extra = {}) => ({
+    id,
+    votes,
+    createdAt,
+    ...extra,
+  });
+
+  it('solo las abiertas que aún no voté, de la más antigua a la más nueva', () => {
+    const queue = votingQueue(
+      [
+        p('nueva', { beto: 1 }, 30),
+        p('vieja', {}, 10),
+        p('votada', { ana: 0 }, 5),
+        p('aprobada', { beto: 1, carla: 1, dani: 1, eva: 1 }, 1),
+        p('descartada-a-mano', {}, 2, { manualStatus: 'discarded' }),
+        p('asentada', {}, 3, { settledStatus: 'approved' }),
+        p('reabierta', { beto: 1, carla: 1, dani: 1, eva: 1 }, 4, { manualStatus: 'open' }),
+      ],
+      'ana',
+      members,
+    );
+    expect(queue.map((q) => q.id)).toEqual(['reabierta', 'vieja', 'nueva']);
+  });
+
+  it('las recién creadas sin hora del servidor van al final; en empate, por id', () => {
+    const queue = votingQueue(
+      [p('z', {}, null), p('b', {}, 7), p('a', {}, 7), p('y', {}, null)],
+      'ana',
+      members,
+    );
+    expect(queue.map((q) => q.id)).toEqual(['a', 'b', 'y', 'z']);
+  });
+
+  it('mientras los miembros no cargan, la cola está vacía (no lanza)', () => {
+    expect(votingQueue([p('x', {}, 1)], 'ana', [])).toEqual([]);
+  });
+
+  it('respeta el umbral de mayoría del organizador', () => {
+    // Con umbral 2, dos "Quiero" ya la aprueban: deja de estar en la cola.
+    const proposals = [p('x', { beto: 1, carla: 1 }, 1)];
+    expect(votingQueue(proposals, 'ana', members)).toHaveLength(1);
+    expect(votingQueue(proposals, 'ana', members, 2)).toHaveLength(0);
   });
 });

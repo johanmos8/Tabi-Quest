@@ -1,17 +1,20 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
+import { groupPath } from '@app/paths';
 import type { Member, Proposal } from '@data/index';
 import { useSessionUser } from '@features/auth';
 import { useGroup } from '@features/groups';
 import { cityLabel } from '@domain/groups';
 import { formatCop, formatJpy, fromJpy, type EffectiveRates } from '@domain/money';
 import { PROPOSAL_CATEGORY_LABEL } from '@domain/proposalDraft';
+import { votingQueue } from '@domain/proposals';
 import { Card, EmptyState, PageHeader } from '@ui/components';
+import { cn, TOUCH_TARGET } from '@ui/cn';
 import { useEffectiveRates, useProposals } from './useWishlistData';
 import { VoteBar } from './VoteBar';
 
 /**
- * Wishlist (T-020, T-022): las propuestas del grupo en tiempo real, las más nuevas primero, con
- * botones para votar. Filtros y orden llegan en T-024.
+ * Wishlist (T-020, T-022, T-023): las propuestas del grupo en tiempo real, las más nuevas primero, con
+ * botones para votar y la entrada a "Por votar". Filtros y orden llegan en T-024.
  */
 export function WishlistPage() {
   const { gid = '' } = useParams();
@@ -38,6 +41,17 @@ export function WishlistPage() {
       )}
       {state.status === 'ready' && state.proposals.length > 0 && (
         <>
+          <PendingLink
+            gid={gid}
+            count={
+              votingQueue(
+                state.proposals,
+                user.uid,
+                members.map((m) => m.uid),
+                group.status === 'ready' ? group.group?.settings.majority : null,
+              ).length
+            }
+          />
           <p className="mb-3 text-sm text-muted">
             {state.proposals.length === 1 ? '1 propuesta' : `${state.proposals.length} propuestas`}
           </p>
@@ -56,6 +70,23 @@ export function WishlistPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Entrada a "Por votar" (T-023) con cuántas te faltan; desaparece cuando estás al día. */
+function PendingLink({ gid, count }: { gid: string; count: number }) {
+  if (count === 0) return null;
+  return (
+    <Link
+      to={`${groupPath(gid, 'wishlist')}/vote`}
+      className={cn(
+        TOUCH_TARGET,
+        'mb-3 flex items-center justify-between rounded-control border border-primary bg-primary px-4 font-bold text-on-primary',
+      )}
+    >
+      <span>Por votar</span>
+      <span>{count === 1 ? 'Te falta 1' : `Te faltan ${count}`}</span>
+    </Link>
   );
 }
 

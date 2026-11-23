@@ -157,3 +157,41 @@ export function sortProposals<T extends SortableProposal>(
     );
   });
 }
+
+export interface QueueProposal {
+  id: string;
+  votes: Votes;
+  /** Milisegundos desde epoch (UTC); null mientras la creación no llegó al servidor. */
+  createdAt: number | null;
+  manualStatus?: ManualStatus | null;
+  settledStatus?: SettledStatus | null;
+}
+
+/**
+ * Cola de "Por votar" (T-023 · PLAN-03.4): las propuestas abiertas que `uid` aún no votó, de la más
+ * antigua a la más nueva (las recién creadas sin hora del servidor van al final) y por id en empate,
+ * para que todos recorran el mismo orden.
+ */
+export function votingQueue<T extends QueueProposal>(
+  proposals: readonly T[],
+  uid: string,
+  memberIds: readonly string[],
+  majorityThreshold?: number | null,
+): T[] {
+  // Sin miembros (aún no cargaron) no se puede saber qué está abierta: cola vacía, no un error.
+  if (memberIds.length === 0) return [];
+  const time = (p: T) => p.createdAt ?? Number.MAX_SAFE_INTEGER;
+  return proposals
+    .filter((p) => !Object.hasOwn(p.votes, uid))
+    .filter(
+      (p) =>
+        deriveProposalStatus({
+          votes: p.votes,
+          memberIds,
+          majorityThreshold: majorityThreshold ?? null,
+          manualStatus: p.manualStatus ?? null,
+          settledStatus: p.settledStatus ?? null,
+        }) === 'open',
+    )
+    .sort((a, b) => time(a) - time(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
