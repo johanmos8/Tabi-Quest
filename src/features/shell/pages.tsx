@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { Card, EmptyState, Hanko } from '@ui/components';
+import { Card, EmptyState, Hanko, PageHeader } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { SignOutButton } from '@features/auth';
 import { InviteCard } from '@features/groups';
@@ -9,15 +9,6 @@ import { InstallGuide } from '@features/install/InstallGuide';
  * Pantallas provisionales de la Etapa 1 (T-010). Cada una se reemplaza en su tarea:
  * Inicio (T-033), Wishlist (T-023/T-024), Itinerario (T-043), Decisiones (T-030), Más (varias).
  */
-function PageHeader({ title }: { title: string }) {
-  return (
-    <header className="mb-2">
-      <p className="text-sm tracking-wide text-muted">Capítulo 0 · La preparación</p>
-      <h1 className="mt-1 font-display text-2xl font-bold">{title}</h1>
-    </header>
-  );
-}
-
 export function HomePage() {
   return (
     <>
@@ -27,18 +18,6 @@ export function HomePage() {
         illustration={<Hanko char="旅" size="lg" tone="muted" />}
         title="Aquí verás lo que te toca"
         description="Propuestas por votar, decisiones por cerrar y reservas por vencer, en un solo vistazo."
-      />
-    </>
-  );
-}
-
-export function WishlistPage() {
-  return (
-    <>
-      <PageHeader title="Wishlist" />
-      <EmptyState
-        title="Propón el primer lugar"
-        description="Las propuestas del grupo aparecen aquí para votar Quiero, Me da igual o Paso."
       />
     </>
   );

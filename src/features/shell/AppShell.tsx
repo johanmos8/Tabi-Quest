@@ -25,8 +25,9 @@ export function AppShell() {
         className="mx-auto max-w-md px-4 pt-4 pb-[calc(9rem+env(safe-area-inset-bottom))] focus:outline-none"
       >
         <Outlet />
+        {/* Dentro de <main> para que quede en una región (axe); es `fixed`, no ocupa espacio. */}
+        <Fab />
       </main>
-      <Fab />
       <BottomNav />
     </div>
   );

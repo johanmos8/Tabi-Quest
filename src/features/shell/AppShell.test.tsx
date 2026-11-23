@@ -84,18 +84,16 @@ describe('AppShell · botón flotante contextual', () => {
       const { unmount } = renderAt(path);
       await screen.findByRole('navigation', { name: 'Secciones' });
       expect(screen.queryByRole('button', { name: /Nueva/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Nueva/ })).not.toBeInTheDocument();
       unmount();
     }
   });
 
-  it('en Wishlist ofrece "Nueva propuesta" y abre su hoja', async () => {
-    renderAt('/g/g1/wishlist');
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva propuesta' }));
-    const sheet = screen.getByRole('dialog', { name: 'Nueva propuesta' });
-    expect(sheet).toHaveTextContent(/proponer lugares/);
-
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Entendido' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  it('en Wishlist "Nueva propuesta" lleva al formulario (T-020)', async () => {
+    const { router } = renderAt('/g/g1/wishlist');
+    fireEvent.click(await screen.findByRole('link', { name: 'Nueva propuesta' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/g/g1/wishlist/new'));
+    expect(screen.queryByRole('link', { name: 'Nueva propuesta' })).not.toBeInTheDocument();
   });
 
   it('en Decisiones ofrece "Nueva decisión"', async () => {
@@ -152,8 +150,8 @@ describe('accesibilidad (axe)', () => {
   }
 
   it('la hoja abierta tampoco tiene violaciones', async () => {
-    renderAt('/g/g1/wishlist');
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva propuesta' }));
+    renderAt('/g/g1/decisions');
+    fireEvent.click(await screen.findByRole('button', { name: 'Nueva decisión' }));
     screen.getByRole('dialog');
     expect(await axeViolations()).toEqual([]);
   });

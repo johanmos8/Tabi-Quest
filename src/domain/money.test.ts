@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseAmountInput,
   effectiveRates,
   formatCop,
   formatJpy,
@@ -174,5 +175,37 @@ describe('formato (NFR-09)', () => {
     expect(formatMoney(1500, 'JPY')).toBe('¥1.500');
     expect(formatMoney(52_300, 'COP')).toBe(`COP${NBSP}52.300`);
     expect(formatMoney(9.9, 'USD')).toBe(`USD${NBSP}9,90`);
+  });
+});
+
+describe('parseAmountInput (PLAN-01.5: lo que escribe la persona)', () => {
+  it.each<[string, 'JPY' | 'COP' | 'USD', number | null]>([
+    ['', 'JPY', null],
+    ['   ', 'COP', null],
+    ['1500', 'JPY', 1500],
+    ['1.500', 'JPY', 1500],
+    ['1,500', 'JPY', 1500],
+    ['1 500', 'JPY', 1500],
+    ['¥2.000', 'JPY', 2000],
+    ['1.250.000', 'COP', 1250000],
+    ['COP 52.300', 'COP', 52300],
+    ['12,50', 'USD', 12.5],
+    ['12.5', 'USD', 12.5],
+    ['$1.234,56', 'USD', 1234.56],
+    ['1.500', 'USD', 1500],
+    ['0', 'JPY', 0],
+  ])('"%s" en %s → %s', (raw, currency, expected) => {
+    expect(parseAmountInput(raw, currency)).toBe(expected);
+  });
+
+  it.each<[string, 'JPY' | 'COP' | 'USD']>([
+    ['12,5', 'JPY'],
+    ['abc', 'JPY'],
+    ['-300', 'COP'],
+    ['1.50.0', 'COP'],
+    ['12..5', 'USD'],
+    ['1e5', 'JPY'],
+  ])('"%s" en %s es inválido', (raw, currency) => {
+    expect(parseAmountInput(raw, currency)).toBeNaN();
   });
 });

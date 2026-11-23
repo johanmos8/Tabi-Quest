@@ -102,7 +102,7 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-015 (reglas de unirse y `GroupRepository.join`; la pantalla, más abajo) y T-022 (parcial:
   `ProposalRepository.vote`; faltan los botones). En los tests negativos de reglas, cambiar UNA sola cosa
   respecto del caso válido: dos tests "pasaban" porque los rechazaba otra regla (lo destapó la mutación).
-- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login`, `t-013-onboarding`, `t-014-crear-grupo`, `t-015-unirse` y `t-016-invitacion`
+- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login`, `t-013-onboarding`, `t-014-crear-grupo`, `t-015-unirse`, `t-016-invitacion` y `t-020-wishlist`
   (encadenadas sobre `chore/fundaciones-m1a`, que sí está en GitHub sin PR).
 - T-029 decisiones (`src/domain/decisions.ts`, `DecisionRepository`, reglas): opciones como mapa `o1…o10`;
   voto solo antes de `closesAt` (hora del servidor). T-031 (parcial): cierre anticipado y desempate del
@@ -130,5 +130,9 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
   del router). Espera `committed` antes de recordar el grupo.
 - T-016 invitación: tarjeta en Más (`InviteCard`, `useGroup`), compartir con Web Share o copiar; el organizador
   regenera (`regenerateInviteCode`: código nuevo + grupo + borrar el viejo en un batch; necesita red).
-  `renderAt` usa `createFakeGroups` (`src/test/fakeGroups.ts`) por defecto. Sigue: T-020/T-022/T-023/T-024 → T-030/T-031.
+  `renderAt` usa `createFakeGroups` (`src/test/fakeGroups.ts`) por defecto.
+- T-020 propuesta: `/g/:gid/wishlist/new` (`src/features/wishlist`), `ChipGroup`, `Textarea` y `PageHeader` en
+  `src/ui/components`, `parseAmountInput` en `money.ts`. Sin tasas (T-018 pendiente) solo se escribe en yenes.
+  La Wishlist tiene una lista básica; `renderAt` también trae `createFakeProposals`/`createFakeRates`.
+  E2E con dos personas a la vez: navegadores separados, no contextos (WebKit). Sigue: T-022/T-023/T-024 → T-030/T-031.
 - Meta M1a "wishlist votable": 20-dic-2026.

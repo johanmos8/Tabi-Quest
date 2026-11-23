@@ -121,6 +121,29 @@ export function formatMoney(amount: number, currency: Currency): string {
   }
 }
 
+/**
+ * Lee un monto escrito a mano (PLAN-01.5): "1.500", "1 500", "15000"; en USD también "12,50" o "12.50".
+ * Formato colombiano: el punto separa miles y la coma, decimales. Para no confundir "1.500" (mil
+ * quinientos) con 1,5, un punto o coma seguido de exactamente 3 dígitos se toma como separador de miles;
+ * solo USD admite decimales (1 o 2 dígitos tras el último separador). Vacío → null; inválido → NaN.
+ */
+export function parseAmountInput(raw: string, currency: Currency): number | null {
+  const text = raw
+    .trim()
+    .replace(/[\s\u00a0]/g, '')
+    .replace(/^(¥|\$|COP|USD|JPY)/i, '');
+  if (text === '') return null;
+  if (!/^\d[\d.,]*$/.test(text)) return Number.NaN;
+
+  const decimal = /[.,](\d{1,2})$/.exec(text);
+  if (decimal && currency !== 'USD') return Number.NaN;
+  const intPart = decimal ? text.slice(0, decimal.index) : text;
+  // Los grupos de miles tienen exactamente 3 dígitos.
+  if (!/^\d{1,3}([.,]\d{3})*$/.test(intPart) && !/^\d+$/.test(intPart)) return Number.NaN;
+  const int = Number(intPart.replace(/[.,]/g, ''));
+  return decimal ? int + Number(`0.${decimal[1]}`) : int;
+}
+
 // ---------------------------------------------------------------------------
 
 /** Redondeo comercial (0,5 se aleja del cero), simétrico para negativos y sin "-0". */

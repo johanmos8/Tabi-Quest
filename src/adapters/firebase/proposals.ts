@@ -22,7 +22,14 @@ import {
 } from '@domain/seedItinerary';
 import { DataError } from '@data/subscription';
 import { parseProposal, type ProposalRepository } from '@data/proposals';
-import { ESTIMATE, idempotentCommit, subscribeQuery, toDataError, writeResult } from './subscribe';
+import {
+  ESTIMATE,
+  idempotentCommit,
+  localWriteApplied,
+  subscribeQuery,
+  toDataError,
+  writeResult,
+} from './subscribe';
 
 function validFields(draft: ProposalDraft) {
   const result = normalizeProposalDraft(draft);
@@ -69,7 +76,10 @@ export function createFirestoreProposals(db: Firestore): ProposalRepository {
         updatedAt: serverTimestamp(),
         deletedAt: null,
       });
-      return writeResult({ id: ref.id }, write);
+      // La pantalla navega justo después (T-020): que ya esté en la caché (design §5.1).
+      const written = writeResult({ id: ref.id }, write);
+      await localWriteApplied(ref);
+      return written;
     },
 
     async update(groupId, proposalId, draft) {

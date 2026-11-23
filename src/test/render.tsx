@@ -4,12 +4,19 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppContainerProvider } from '@app/AppContainerProvider';
 import type { AppContainer } from '@app/container';
 import { routes } from '@app/routes';
-import type { AuthRepository, GroupRepository, ProfileRepository } from '@data/index';
+import type {
+  AuthRepository,
+  GroupRepository,
+  ProfileRepository,
+  ProposalRepository,
+  RatesRepository,
+} from '@data/index';
 import { SessionProvider } from '@features/auth';
 import { ToastProvider } from '@ui/components';
 import { createFakeAuth } from './fakeAuth';
 import { createFakeGroups } from './fakeGroups';
 import { createFakeProfiles } from './fakeProfiles';
+import { createFakeProposals, createFakeRates } from './fakeProposals';
 
 export interface RenderOptions {
   /** Auth falso; por defecto, Ana con sesión iniciada. */
@@ -18,6 +25,10 @@ export interface RenderOptions {
   profiles?: ProfileRepository;
   /** Grupos falsos (crear, unirse…); por defecto, el grupo g1 de createFakeGroups. */
   groups?: Partial<GroupRepository>;
+  /** Propuestas falsas; por defecto, ninguna. */
+  proposals?: Partial<ProposalRepository>;
+  /** Tasas falsas; por defecto, sin tasa (el job aún no corrió). */
+  rates?: RatesRepository;
   onSignedOut?: () => void;
 }
 
@@ -30,6 +41,8 @@ export function renderAt(path: string, options: RenderOptions = {}) {
     auth,
     profiles,
     groups: { ...createFakeGroups().groups, ...options.groups },
+    proposals: { ...createFakeProposals().proposals, ...options.proposals },
+    rates: options.rates ?? createFakeRates().rates,
   } as unknown as AppContainer;
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const result = render(

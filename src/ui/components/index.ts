@@ -1,9 +1,12 @@
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { ChipGroup, type ChipGroupProps, type ChipOption } from './ChipGroup';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Hanko, type HankoProps } from './Hanko';
+export { PageHeader } from './PageHeader';
 export { Input, type InputProps } from './Input';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Sheet, type SheetProps } from './Sheet';
+export { Textarea, type TextareaProps } from './Textarea';
 export { ToastProvider } from './Toast';
 export { useToast, type ToastInput, type ToastTone } from './toastContext';

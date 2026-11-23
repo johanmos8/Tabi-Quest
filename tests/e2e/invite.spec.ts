@@ -10,8 +10,11 @@ test('regenerar el código invalida el link viejo y el nuevo sirve', async ({
   page,
   request,
 }, testInfo) => {
+  // Rosa sigue conectada mientras Sol entra: en otro navegador, como otro teléfono. Dos contextos del
+  // mismo proceso de WebKit comparten las conexiones al emulador y la segunda sesión se queda sin red.
   const { baseURL } = testInfo.project.use;
-  const organizer = await browser.newContext(baseURL ? { baseURL } : {});
+  const rosaBrowser = await browser.browserType().launch();
+  const organizer = await rosaBrowser.newContext(baseURL ? { baseURL } : {});
   const rosa = await organizer.newPage();
   await rosa.goto('/login');
   await signInWithPastedLink(rosa, request, uniqueEmail('rosa', testInfo.project.name));
@@ -49,5 +52,5 @@ test('regenerar el código invalida el link viejo y el nuevo sirve', async ({
   // Rosa ve llegar a Sol sin recargar.
   await expect(card.getByRole('list', { name: 'Miembros' }).getByText('Sol')).toBeVisible();
   await expect(card.getByText('2 viajeros · hasta 12')).toBeVisible();
-  await organizer.close();
+  await rosaBrowser.close();
 });

@@ -23,7 +23,8 @@ export function uniqueEmail(name: string, project: string): string {
 
 /** Desde la pantalla de login: pide el enlace y lo pega (el camino de la PWA en iPhone, ADR-003). */
 export async function signInWithPastedLink(page: Page, request: APIRequestContext, email: string) {
-  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  // Arranque en frío (service worker + chunk de Firebase) con varios navegadores en paralelo: más margen.
+  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Correo').fill(email);
   await page.getByRole('button', { name: 'Enviarme el enlace' }).click();
   await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
