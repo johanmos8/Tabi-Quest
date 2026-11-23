@@ -10,7 +10,9 @@ import { PROPOSAL_STATUS_LABEL, votingQueue, type ProposalStatus } from '@domain
 import { NO_FILTERS, wishlistView } from '@domain/wishlistView';
 import { Button, Card, EmptyState, PageHeader } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
+import { useSettleResults } from './useSettleResults';
 import { useEffectiveRates, useProposals } from './useWishlistData';
+import { ManualNote, OrganizerControls } from './OrganizerControls';
 import { SeedExampleCard } from './SeedExampleCard';
 import { SeedTag } from './SeedTag';
 import { VoteBar } from './VoteBar';
@@ -27,6 +29,12 @@ export function WishlistPage() {
   const [params, setParams] = useSearchParams();
   const state = useProposals(gid);
   const group = useGroup(gid);
+  useSettleResults(
+    gid,
+    state.status === 'ready' ? state.proposals : null,
+    group.status === 'ready' ? group.group : null,
+    group.status === 'ready' ? group.members : [],
+  );
   const user = useSessionUser();
   const members = group.status === 'ready' ? group.members : [];
   const memberIds = members.map((m) => m.uid);
@@ -80,6 +88,7 @@ export function WishlistPage() {
             rates={rates}
             members={members}
             uid={user.uid}
+            isOwner={isOwner}
             onClear={() => setParams(writeWishlistParams(NO_FILTERS, sort), { replace: true })}
           />
           {isOwner && hasSeeds && (
@@ -102,6 +111,7 @@ function List({
   rates,
   members,
   uid,
+  isOwner,
   onClear,
 }: {
   gid: string;
@@ -110,6 +120,7 @@ function List({
   rates: EffectiveRates | null;
   members: readonly Member[];
   uid: string;
+  isOwner: boolean;
   onClear: () => void;
 }) {
   if (items.length === 0) {
@@ -141,6 +152,7 @@ function List({
             rates={rates}
             members={members}
             uid={uid}
+            isOwner={isOwner}
           />
         ))}
       </ul>
@@ -172,6 +184,7 @@ function ProposalItem({
   rates,
   members,
   uid,
+  isOwner,
 }: {
   groupId: string;
   proposal: Proposal;
@@ -179,6 +192,7 @@ function ProposalItem({
   rates: EffectiveRates | null;
   members: readonly Member[];
   uid: string;
+  isOwner: boolean;
 }) {
   return (
     <Card as="li" className="flex flex-col gap-1">
@@ -190,6 +204,7 @@ function ProposalItem({
         {PROPOSAL_CATEGORY_LABEL[proposal.category]} · {cityLabel(proposal.cityId)}
       </p>
       <SeedTag proposal={proposal} />
+      <ManualNote proposal={proposal} members={members} />
       {proposal.costJpy !== null && (
         // PLAN-05.3: yenes y, debajo, el equivalente en pesos.
         <p className="flex flex-col text-sm">
@@ -204,6 +219,7 @@ function ProposalItem({
       <div className="mt-2">
         <VoteBar groupId={groupId} proposal={proposal} members={members} uid={uid} />
       </div>
+      {isOwner && <OrganizerControls groupId={groupId} proposal={proposal} uid={uid} />}
     </Card>
   );
 }

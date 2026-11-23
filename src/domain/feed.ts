@@ -35,3 +35,34 @@ export const FEED_TYPE_LABEL: Readonly<Record<FeedType, string>> = {
   'proposal-manual': 'Cambio del organizador',
   'decision-closed': 'Decisión cerrada',
 };
+
+const MANUAL_TEXT: Readonly<Record<string, string>> = {
+  approved: 'aprobó',
+  discarded: 'descartó',
+  open: 'reabrió',
+};
+
+/**
+ * Una línea por evento para "Lo último del grupo" (T-025). `title` es el de la propuesta o decisión
+ * (si ya no existe, se dice sin título); `actor`, el apodo de quien lo hizo.
+ */
+export function feedEventText(
+  event: { type: FeedType; data: Readonly<Record<string, string | null>> },
+  title: string | null,
+  actor: string | null,
+): string {
+  const what = title ? `«${title}»` : 'una propuesta';
+  switch (event.type) {
+    case 'proposal-approved':
+      return `El grupo aprobó ${what}`;
+    case 'proposal-discarded':
+      return `El grupo descartó ${what}`;
+    case 'proposal-manual': {
+      const who = actor ?? 'El organizador';
+      const verb = MANUAL_TEXT[event.data.manualStatus ?? ''];
+      return verb ? `${who} ${verb} ${what}` : `${who} devolvió ${what} a los votos`;
+    }
+    case 'decision-closed':
+      return title ? `Se cerró la decisión «${title}»` : 'Se cerró una decisión';
+  }
+}

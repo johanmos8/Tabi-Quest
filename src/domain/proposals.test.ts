@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  pendingSettlements,
   votingQueue,
   formatScore,
   VOTE_OPTIONS,
@@ -310,5 +311,43 @@ describe('votingQueue (T-023 · PLAN-03.4)', () => {
     const proposals = [p('x', { beto: 1, carla: 1 }, 1)];
     expect(votingQueue(proposals, 'ana', members)).toHaveLength(1);
     expect(votingQueue(proposals, 'ana', members, 2)).toHaveLength(0);
+  });
+});
+
+describe('pendingSettlements (T-025 · PLAN-04.6)', () => {
+  const six = ['ana', 'beto', 'carla', 'dani', 'eva', 'fer'];
+  const q = (id: string, votes: Votes, extra = {}) => ({ id, votes, createdAt: 1, ...extra });
+  const list = [
+    q('aprobada', { ana: 1, beto: 1, carla: 1, dani: 1 }),
+    q('descartada', { ana: -1, beto: -1, carla: -1, dani: -1 }),
+    q('abierta', { ana: 1 }),
+    q('ya-asentada', { ana: 1, beto: 1, carla: 1, dani: 1 }, { settledStatus: 'approved' }),
+    q('con-override', { ana: 1, beto: 1, carla: 1, dani: 1 }, { manualStatus: 'open' }),
+  ];
+
+  it('solo las que los votos deciden y nadie asentó ni tocó a mano', () => {
+    expect(pendingSettlements(list, six, 6)).toEqual([
+      { id: 'aprobada', status: 'approved' },
+      { id: 'descartada', status: 'discarded' },
+    ]);
+  });
+
+  it('con la lista de miembros incompleta (caché) no asienta nada', () => {
+    // 4 de 6 cargados: con solo ana..dani, "abierta" no cambia, pero el riesgo es aprobar con menos gente.
+    expect(pendingSettlements([q('x', { ana: 1, beto: 1 })], ['ana', 'beto'], 6)).toEqual([]);
+    expect(pendingSettlements(list, [], 0)).toEqual([]);
+  });
+
+  it('con una sola persona en el grupo no asienta (su Quiero no es "el grupo")', () => {
+    expect(pendingSettlements([q('x', { ana: 1 })], ['ana'], 1)).toEqual([]);
+    expect(pendingSettlements([q('x', { ana: 1, beto: 1 })], ['ana', 'beto'], 2)).toEqual([
+      { id: 'x', status: 'approved' },
+    ]);
+  });
+
+  it('respeta el umbral del organizador', () => {
+    expect(pendingSettlements([q('x', { ana: 1, beto: 1 })], six, 6, 2)).toEqual([
+      { id: 'x', status: 'approved' },
+    ]);
   });
 });

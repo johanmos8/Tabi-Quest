@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FEED_TYPE_LABEL, FEED_TYPES, feedEventId, manualFeedEventId } from './feed';
+import {
+  FEED_TYPE_LABEL,
+  FEED_TYPES,
+  feedEventId,
+  feedEventText,
+  manualFeedEventId,
+  type FeedType,
+} from './feed';
 
 /** T-025: ids deterministas para que dos clientes que detectan lo mismo escriban un solo evento. */
 describe('feedEventId', () => {
@@ -20,5 +27,32 @@ describe('feedEventId', () => {
       'Cambio del organizador',
       'Decisión cerrada',
     ]);
+  });
+});
+
+describe('feedEventText (T-025)', () => {
+  const ev = (type: FeedType, data: Record<string, string | null> = {}) => ({ type, data });
+
+  it.each<[ReturnType<typeof ev>, string | null, string | null, string]>([
+    [ev('proposal-approved'), 'Fushimi Inari', null, 'El grupo aprobó «Fushimi Inari»'],
+    [ev('proposal-discarded'), null, null, 'El grupo descartó una propuesta'],
+    [ev('proposal-manual', { manualStatus: 'approved' }), 'Ramen', 'Ana', 'Ana aprobó «Ramen»'],
+    [ev('proposal-manual', { manualStatus: 'discarded' }), 'Ramen', 'Ana', 'Ana descartó «Ramen»'],
+    [
+      ev('proposal-manual', { manualStatus: 'open' }),
+      'Ramen',
+      null,
+      'El organizador reabrió «Ramen»',
+    ],
+    [
+      ev('proposal-manual', { manualStatus: null }),
+      'Ramen',
+      'Ana',
+      'Ana devolvió «Ramen» a los votos',
+    ],
+    [ev('decision-closed'), '¿JR Pass?', null, 'Se cerró la decisión «¿JR Pass?»'],
+    [ev('decision-closed'), null, null, 'Se cerró una decisión'],
+  ])('%#', (event, title, actor, text) => {
+    expect(feedEventText(event, title, actor)).toBe(text);
   });
 });

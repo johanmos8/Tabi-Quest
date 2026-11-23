@@ -12,6 +12,7 @@ import { VOTE_OPTIONS, votingQueue, type Vote } from '@domain/proposals';
 import { Card, EmptyState, Hanko, PageHeader, useToast } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { SeedTag } from './SeedTag';
+import { useSettleResults } from './useSettleResults';
 import { useEffectiveRates, useProposals } from './useWishlistData';
 import { VOTE_FAILED_MESSAGE } from './messages';
 
@@ -28,6 +29,12 @@ export function VoteQueuePage() {
   const user = useSessionUser();
   const state = useProposals(gid);
   const group = useGroup(gid);
+  useSettleResults(
+    gid,
+    state.status === 'ready' ? state.proposals : null,
+    group.status === 'ready' ? group.group : null,
+    group.status === 'ready' ? group.members : [],
+  );
   const rates = useEffectiveRates(group.status === 'ready' ? group.group?.trip.planningRate : null);
   const { proposals } = useAppContainer();
   const toast = useToast();

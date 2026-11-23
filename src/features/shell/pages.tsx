@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { Card, EmptyState, Hanko, PageHeader } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { SignOutButton } from '@features/auth';
+import { GroupFeed } from '@features/feed';
 import { InviteCard } from '@features/groups';
 import { InstallGuide } from '@features/install/InstallGuide';
 
@@ -10,10 +11,14 @@ import { InstallGuide } from '@features/install/InstallGuide';
  * Inicio (T-033), Wishlist (T-023/T-024), Itinerario (T-043), Decisiones (T-030), Más (varias).
  */
 export function HomePage() {
+  const { gid = '' } = useParams();
   return (
     <>
       <PageHeader title="Inicio" />
       <InstallGuide />
+      <div className="my-4">
+        <GroupFeed groupId={gid} />
+      </div>
       <EmptyState
         illustration={<Hanko char="旅" size="lg" tone="muted" />}
         title="Aquí verás lo que te toca"

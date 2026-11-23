@@ -195,3 +195,35 @@ export function votingQueue<T extends QueueProposal>(
     )
     .sort((a, b) => time(a) - time(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+
+/** Con menos gente no hay "grupo" que decida: no se asienta nada (ver `pendingSettlements`). */
+export const MIN_MEMBERS_TO_SETTLE = 2;
+
+/**
+ * Qué resultados hay que asentar ahora (T-025 · PLAN-04.2, 04.3, 04.6). Las reglas no pueden contar
+ * votos y `settledStatus` se escribe una sola vez, así que solo se decide con la lista COMPLETA de
+ * miembros: si `memberIds` no coincide con `memberCount` (el contador que mantiene el servidor; p. ej.
+ * una lista a medias que salió de la caché), no se asienta nada. Tampoco con menos de 2 miembros: el
+ * organizador recién creado está solo y su propio "Quiero" ya sería mayoría; asentarlo dejaría aprobado
+ * para siempre todo lo que proponga antes de invitar (D8: aprueba el grupo).
+ */
+export function pendingSettlements(
+  proposals: readonly QueueProposal[],
+  memberIds: readonly string[],
+  memberCount: number,
+  majorityThreshold?: number | null,
+): { id: string; status: SettledStatus }[] {
+  if (memberCount < MIN_MEMBERS_TO_SETTLE || new Set(memberIds).size !== memberCount) return [];
+  const result: { id: string; status: SettledStatus }[] = [];
+  for (const p of proposals) {
+    const status = settlementFor({
+      votes: p.votes,
+      memberIds,
+      majorityThreshold: majorityThreshold ?? null,
+      manualStatus: p.manualStatus ?? null,
+      settledStatus: p.settledStatus ?? null,
+    });
+    if (status) result.push({ id: p.id, status });
+  }
+  return result;
+}

@@ -89,6 +89,20 @@ export function createFakeProposals(initial: Proposal[] = []) {
         committed: Promise.resolve(),
       });
     }),
+    settle: vi.fn<ProposalRepository['settle']>((_groupId, proposalId, status) => {
+      const i = store.findIndex((p) => p.id === proposalId);
+      if (i >= 0) store[i] = { ...store[i]!, settledStatus: status };
+      emit();
+      return Promise.resolve({ value: undefined, committed: Promise.resolve() });
+    }),
+    setManualStatus: vi.fn<ProposalRepository['setManualStatus']>(
+      (_groupId, proposalId, uid, status) => {
+        const i = store.findIndex((p) => p.id === proposalId);
+        if (i >= 0) store[i] = { ...store[i]!, manualStatus: status, manualBy: uid, manualAt: 1 };
+        emit();
+        return Promise.resolve({ value: undefined, committed: Promise.resolve() });
+      },
+    ),
     vote: vi.fn<ProposalRepository['vote']>((_groupId, proposalId, uid, vote) => {
       const i = store.findIndex((p) => p.id === proposalId);
       if (i >= 0) store[i] = { ...store[i]!, votes: { ...store[i]!.votes, [uid]: vote } };
