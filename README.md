@@ -67,7 +67,7 @@ Detalle en `specs/design.md`.
 | T-001 Cuentas y proyectos                     | ⏳ Repo creado; falta Firebase (`docs/setup.md`)    |
 | T-002 Estructura · T-005 PWA base             | ✅                                                  |
 | T-003 CI base                                 | ✅ `.github/workflows/ci.yml`                       |
-| T-004 Hosting y previews                      | ⚙️ `docs/workflows/deploy.yml`; faltan secretos     |
+| T-004 Hosting y previews                      | ⚙️ Workflow listo; faltan variables (setup §5.2)    |
 | T-006 Spike de login en iPhone                | ⏳ Necesita un iPhone real                          |
 | T-007 Adaptador Firebase · T-008 Emulador     | ✅                                                  |
 | T-009 Tokens y componentes · T-010 Navegación | ✅ (falta probar en teléfono real)                  |

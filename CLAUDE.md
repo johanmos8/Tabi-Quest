@@ -77,7 +77,7 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
   `normal` → `tradicional`, Videojuego → JRPG, Otaku → Anime; nombre Tabi Quest).
 
 - Hecho: T-002 estructura, T-003 CI (`.github/workflows/ci.yml`), T-004 config de Hosting
-  (`docs/workflows/deploy.yml`; se mueve a `.github/workflows/` cuando existan los secretos), T-005 PWA base,
+  (`.github/workflows/deploy.yml`; secret creado, faltan las variables de `docs/setup.md` §5.2), T-005 PWA base,
   T-011 código de invitación,
   T-009 tokens y componentes base con skin Tradicional (`src/ui/components`: Button, Card, Input, Select,
   Sheet, Toast, EmptyState, Hanko), T-010 layout y navegación (React Router 8; `src/app/routes.tsx`,

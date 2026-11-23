@@ -54,29 +54,68 @@ Con cada push, **CI** (`.github/workflows/ci.yml`) corre formato, lint, tipos, t
    Google Analytics: **no** (no hace falta).
 2. Anota el **Project ID** (p. ej. `tabi-quest` o `tabi-quest-ab12c`).
 3. **Authentication → Comenzar → Método de acceso**: habilita **Google** y **Correo electrónico/contraseña → Vínculo de correo electrónico (acceso sin contraseña)**.
-4. **Firestore Database → Crear base de datos** → modo producción → ubicación **`us-east1`**.
-   ⚠️ La ubicación no se puede cambiar después. Las reglas seguras llegan en T-008.
-5. **Hosting → Comenzar** (solo para activarlo; el CLI hace el resto).
-6. En el repo, reemplaza `REEMPLAZA-CON-TU-PROJECT-ID` en `.firebaserc` por tu Project ID.
+4. **Firestore Database → Crear base de datos** → edición **Standard** (la única con cuota gratis en Spark,
+   tiempo real y caché offline; Enterprise exige Blaze) → modo producción → ubicación **`us-east1`**.
+   ⚠️ La ubicación no se puede cambiar después. En modo producción la base niega todo hasta publicar las reglas
+   del repo (paso 5.5).
+5. **Hosting → Comenzar**: solo para activarlo. Pasa el asistente con **Siguiente** sin correr `firebase init`
+   ni `firebase deploy` (el repo ya trae `firebase.json`; `firebase init` lo reescribiría).
+6. `.firebaserc` ya apunta a `tabi-quest` ✅.
+7. **Configuración del proyecto (⚙️) → General → Tus apps → Web (`</>`)** → registra una app web (apodo
+   `tabi-quest-web`, **sin** marcar Hosting). Anota `apiKey` y `appId` del bloque `firebaseConfig`.
 
 ## 5. Conectar GitHub con Firebase Hosting (T-004)
 
-La forma rápida es dejar que el CLI cree la cuenta de servicio y el secret:
+### 5.1 Cuenta de servicio y secret ✅
+
+`firebase init hosting:github` ya creó la cuenta de servicio y el secret **`FIREBASE_SERVICE_ACCOUNT_TABI_QUEST`**
+en GitHub. Compruébalo en <https://github.com/johanmos8/Tabi-Quest/settings/secrets/actions>.
+El workflow que genera ese comando no se usa (no instala pnpm ni hace el build): el despliegue es
+`.github/workflows/deploy.yml`, que ya usa ese secret.
+
+### 5.2 Variables del repositorio
+
+En GitHub → **Settings → Secrets and variables → Actions → pestaña Variables → New repository variable**:
+
+| Nombre                | Valor                    |
+| --------------------- | ------------------------ |
+| `FIREBASE_PROJECT_ID` | `tabi-quest`             |
+| `FIREBASE_API_KEY`    | el `apiKey` del paso 4.7 |
+| `FIREBASE_APP_ID`     | el `appId` del paso 4.7  |
+
+Van como variables y no como secrets porque no son secretas: terminan en el JS que descarga cualquiera.
+Sin `FIREBASE_PROJECT_ID` el workflow se salta el despliegue; sin las otras dos la app no arranca.
+
+### 5.3 `.env.local` (para correr contra el proyecto real en tu PC)
+
+Copia `.env.example` como `.env.local` y llena `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY` y
+`VITE_FIREBASE_APP_ID` con los mismos valores, y `VITE_FIREBASE_AUTH_DOMAIN=tabi-quest.web.app` (ADR-003; el
+workflow lo pone solo). No se sube al repo. Sin este archivo la app sigue usando el emulador.
+
+### 5.4 Dominios autorizados para el login
+
+**Authentication → Configuración → Dominios autorizados**: `tabi-quest.web.app` y `tabi-quest.firebaseapp.com`
+ya vienen. El enlace mágico vuelve al dominio desde el que se pidió, y cada preview tiene el suyo
+(`tabi-quest--pr3-abc123.web.app`): cuando quieras iniciar sesión en una preview, agrega su dominio aquí.
+
+### 5.5 Publicar las reglas de Firestore
+
+El despliegue automático solo sube Hosting. Las reglas se publican a mano cada vez que cambie `firestore.rules`:
 
 ```powershell
-firebase init hosting:github
+firebase deploy --only firestore:rules
 ```
 
-- Repositorio: `johanmos8/Tabi-Quest`.
-- Cuando pregunte por scripts de build o por crear workflows, responde **No**: el repo ya trae su workflow de despliegue.
-- Mueve `docs/workflows/deploy.yml` a `.github/workflows/deploy.yml` **después** de crear el secret y la variable
-  de abajo (antes fallaría en cada push).
-- El CLI crea el secret `FIREBASE_SERVICE_ACCOUNT_<PROYECTO>`. En GitHub → **Settings → Secrets and variables → Actions**:
-  - Renómbralo (o crea uno nuevo con el mismo valor) como **`FIREBASE_SERVICE_ACCOUNT`**.
-  - En la pestaña **Variables**, crea **`FIREBASE_PROJECT_ID`** con tu Project ID.
+### 5.6 Primer despliegue
 
-Comprobación: abre un PR cualquiera. El bot comenta una URL de preview `https://<proyecto>--pr1-....web.app`.
-Ábrela en tu teléfono, **añádela a la pantalla de inicio** y pon el modo avión: debe seguir abriendo.
+Las tareas viven en ramas encadenadas sobre `chore/fundaciones-m1a`; `main` aún solo tiene el commit inicial.
+El workflow corre en cada PR (preview que expira en 7 días) y en cada push a `main` (producción). Para el primero:
+
+1. Sube las ramas (`git push -u origin <rama>`), al menos hasta la última de la cadena.
+2. Abre un PR de esa rama hacia `main`. El bot comenta una URL `https://tabi-quest--pr1-....web.app`.
+3. Agrega ese dominio en 5.4, ábrela en tu teléfono, **añádela a la pantalla de inicio** y pon el modo avión:
+   debe seguir abriendo.
+4. Al fusionar a `main`, queda en producción en <https://tabi-quest.web.app>.
 
 ## 6. Cloudflare (lo usaremos en M2, T-053)
 
