@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { groupPath } from '@app/paths';
 import type { Member, Proposal } from '@data/index';
 import { useSessionUser } from '@features/auth';
@@ -6,23 +6,30 @@ import { useGroup } from '@features/groups';
 import { cityLabel } from '@domain/groups';
 import { formatCop, formatJpy, fromJpy, type EffectiveRates } from '@domain/money';
 import { PROPOSAL_CATEGORY_LABEL } from '@domain/proposalDraft';
-import { votingQueue } from '@domain/proposals';
-import { Card, EmptyState, PageHeader } from '@ui/components';
+import { PROPOSAL_STATUS_LABEL, votingQueue, type ProposalStatus } from '@domain/proposals';
+import { NO_FILTERS, wishlistView } from '@domain/wishlistView';
+import { Button, Card, EmptyState, PageHeader } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { useEffectiveRates, useProposals } from './useWishlistData';
 import { VoteBar } from './VoteBar';
+import { WishlistFiltersPanel } from './WishlistFiltersPanel';
+import { readWishlistParams, writeWishlistParams } from './wishlistParams';
 
 /**
- * Wishlist (T-020, T-022, T-023): las propuestas del grupo en tiempo real, las más nuevas primero, con
- * botones para votar y la entrada a "Por votar". Filtros y orden llegan en T-024.
+ * Wishlist (T-020, T-022, T-023, T-024): las propuestas del grupo en tiempo real con su estado,
+ * botones para votar, la entrada a "Por votar" y filtros combinables con orden (en la URL).
  */
 export function WishlistPage() {
   const { gid = '' } = useParams();
+  const [params, setParams] = useSearchParams();
   const state = useProposals(gid);
   const group = useGroup(gid);
   const user = useSessionUser();
   const members = group.status === 'ready' ? group.members : [];
+  const memberIds = members.map((m) => m.uid);
+  const majority = group.status === 'ready' ? (group.group?.settings.majority ?? null) : null;
   const rates = useEffectiveRates(group.status === 'ready' ? group.group?.trip.planningRate : null);
+  const { filters, sort } = readWishlistParams(params);
 
   return (
     <>
@@ -43,32 +50,84 @@ export function WishlistPage() {
         <>
           <PendingLink
             gid={gid}
-            count={
-              votingQueue(
-                state.proposals,
-                user.uid,
-                members.map((m) => m.uid),
-                group.status === 'ready' ? group.group?.settings.majority : null,
-              ).length
-            }
+            count={votingQueue(state.proposals, user.uid, memberIds, majority).length}
           />
-          <p className="mb-3 text-sm text-muted">
-            {state.proposals.length === 1 ? '1 propuesta' : `${state.proposals.length} propuestas`}
-          </p>
-          <ul aria-label="Propuestas" className="flex flex-col gap-2 pb-24">
-            {newestFirst(state.proposals).map((p) => (
-              <ProposalItem
-                key={p.id}
-                groupId={gid}
-                proposal={p}
-                rates={rates}
-                members={members}
-                uid={user.uid}
-              />
-            ))}
-          </ul>
+          <WishlistFiltersPanel
+            filters={filters}
+            sort={sort}
+            members={members}
+            onChange={(f, s) => setParams(writeWishlistParams(f, s), { replace: true })}
+          />
+          <List
+            gid={gid}
+            items={wishlistView({
+              proposals: state.proposals,
+              memberIds,
+              majorityThreshold: majority,
+              filters,
+              sort,
+            })}
+            total={state.proposals.length}
+            rates={rates}
+            members={members}
+            uid={user.uid}
+            onClear={() => setParams(writeWishlistParams(NO_FILTERS, sort), { replace: true })}
+          />
         </>
       )}
+    </>
+  );
+}
+
+function List({
+  gid,
+  items,
+  total,
+  rates,
+  members,
+  uid,
+  onClear,
+}: {
+  gid: string;
+  items: { proposal: Proposal; status: ProposalStatus | null }[];
+  total: number;
+  rates: EffectiveRates | null;
+  members: readonly Member[];
+  uid: string;
+  onClear: () => void;
+}) {
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        title="Ninguna propuesta con estos filtros"
+        description="Prueba con otra combinación o quita los filtros."
+        action={
+          <Button variant="secondary" onClick={onClear}>
+            Quitar filtros
+          </Button>
+        }
+      />
+    );
+  }
+  const count = total === items.length ? `${total}` : `${items.length} de ${total}`;
+  return (
+    <>
+      <p role="status" className="mb-3 text-sm text-muted">
+        {total === 1 ? '1 propuesta' : `${count} propuestas`}
+      </p>
+      <ul aria-label="Propuestas" className="flex flex-col gap-2 pb-24">
+        {items.map(({ proposal, status }) => (
+          <ProposalItem
+            key={proposal.id}
+            groupId={gid}
+            proposal={proposal}
+            status={status}
+            rates={rates}
+            members={members}
+            uid={uid}
+          />
+        ))}
+      </ul>
     </>
   );
 }
@@ -93,28 +152,33 @@ function PendingLink({ gid, count }: { gid: string; count: number }) {
 function ProposalItem({
   groupId,
   proposal,
+  status,
   rates,
   members,
   uid,
 }: {
   groupId: string;
   proposal: Proposal;
+  status: ProposalStatus | null;
   rates: EffectiveRates | null;
   members: readonly Member[];
   uid: string;
 }) {
   return (
     <Card as="li" className="flex flex-col gap-1">
-      <h2 className="font-bold">{proposal.title}</h2>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="font-bold">{proposal.title}</h2>
+        {status && <StatusBadge status={status} />}
+      </div>
       <p className="text-sm text-muted">
         {PROPOSAL_CATEGORY_LABEL[proposal.category]} · {cityLabel(proposal.cityId)}
       </p>
       {proposal.costJpy !== null && (
-        <p className="text-sm">
+        // PLAN-05.3: yenes y, debajo, el equivalente en pesos.
+        <p className="flex flex-col text-sm">
           <strong>{formatJpy(proposal.costJpy)}</strong>
           {rates && (
             <span className="text-muted">
-              {' '}
               ≈ {formatCop(fromJpy(proposal.costJpy, 'COP', rates))}
             </span>
           )}
@@ -127,8 +191,22 @@ function ProposalItem({
   );
 }
 
-function newestFirst(list: Proposal[]): Proposal[] {
-  // Sin red, `createdAt` es null hasta que el servidor responde: las recién creadas van arriba.
-  const time = (p: Proposal) => p.createdAt ?? Number.MAX_SAFE_INTEGER;
-  return [...list].sort((a, b) => time(b) - time(a));
+const STATUS_STYLE: Readonly<Record<ProposalStatus, string>> = {
+  open: 'border-border text-muted',
+  approved: 'border-success text-success',
+  discarded: 'border-danger text-danger',
+  'no-consensus': 'border-warning text-warning',
+};
+
+function StatusBadge({ status }: { status: ProposalStatus }) {
+  return (
+    <span
+      className={cn(
+        'shrink-0 rounded-full border bg-surface px-2 py-0.5 text-xs font-bold',
+        STATUS_STYLE[status],
+      )}
+    >
+      {PROPOSAL_STATUS_LABEL[status]}
+    </span>
+  );
 }

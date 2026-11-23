@@ -200,7 +200,7 @@ describe('wishlist', () => {
     expect(await screen.findByText('Propón el primer lugar')).toBeInTheDocument();
   });
 
-  it('lista las propuestas, las más nuevas primero, con costo en yenes y pesos', async () => {
+  it('lista las propuestas por puntaje, con costo en yenes y debajo en pesos', async () => {
     const { proposals } = createFakeProposals([
       proposal({ id: 'a', title: 'Antigua', createdAt: 1 }),
       proposal({
@@ -218,7 +218,7 @@ describe('wishlist', () => {
     expect(screen.getByText('2 propuestas')).toBeInTheDocument();
     expect(items[0]).toHaveTextContent('Nueva');
     expect(items[0]).toHaveTextContent('Comida · Kioto');
-    expect(items[0]).toHaveTextContent('¥1.000 ≈ COP 27.000');
+    expect(items[0]).toHaveTextContent('¥1.000≈ COP 27.000');
     // Carla ya no es del grupo: su voto no cuenta (tallyVotes).
     expect(items[0]).toHaveTextContent('Puntaje +2 · 2 de 2 votaron');
     expect(items[1]).toHaveTextContent('Antigua');

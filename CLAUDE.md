@@ -102,7 +102,7 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-015 (reglas de unirse y `GroupRepository.join`; la pantalla, más abajo) y T-022 (parcial:
   `ProposalRepository.vote`; faltan los botones). En los tests negativos de reglas, cambiar UNA sola cosa
   respecto del caso válido: dos tests "pasaban" porque los rechazaba otra regla (lo destapó la mutación).
-- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login`, `t-013-onboarding`, `t-014-crear-grupo`, `t-015-unirse`, `t-016-invitacion`, `t-020-wishlist`, `t-022-votar` y `t-023-por-votar`
+- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login`, `t-013-onboarding`, `t-014-crear-grupo`, `t-015-unirse`, `t-016-invitacion`, `t-020-wishlist`, `t-022-votar`, `t-023-por-votar` y `t-024-filtros`
   (encadenadas sobre `chore/fundaciones-m1a`, que sí está en GitHub sin PR).
 - T-029 decisiones (`src/domain/decisions.ts`, `DecisionRepository`, reglas): opciones como mapa `o1…o10`;
   voto solo antes de `closesAt` (hora del servidor). T-031 (parcial): cierre anticipado y desempate del
@@ -138,5 +138,8 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-022 votar: `VoteBar` en cada propuesta (puntaje, quién votó qué con avatar y apodo).
 - T-023 "Por votar": `/g/:gid/wishlist/vote` (`VoteQueuePage`), cola de `votingQueue` (vacía si aún no hay
   miembros). En E2E, navegar con la interfaz y no con `page.goto` justo después de escribir (WebKit deja la
-  página nueva como pestaña secundaria de Firestore). Sigue: T-024 → T-030/T-031.
+  página nueva como pestaña secundaria de Firestore).
+- T-024 filtros y orden: `wishlistView` (dominio), `WishlistFiltersPanel`, filtros en la URL (`wishlistParams.ts`),
+  estado de cada propuesta a la vista. Falta USD opcional (Perfil). Sigue: T-030/T-031 (decisiones) y el
+  hook que asienta resultados de T-025.
 - Meta M1a "wishlist votable": 20-dic-2026.
