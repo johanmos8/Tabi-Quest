@@ -11,13 +11,16 @@ import { NO_FILTERS, wishlistView } from '@domain/wishlistView';
 import { Button, Card, EmptyState, PageHeader } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
 import { useEffectiveRates, useProposals } from './useWishlistData';
+import { SeedExampleCard } from './SeedExampleCard';
+import { SeedTag } from './SeedTag';
 import { VoteBar } from './VoteBar';
 import { WishlistFiltersPanel } from './WishlistFiltersPanel';
 import { readWishlistParams, writeWishlistParams } from './wishlistParams';
 
 /**
- * Wishlist (T-020, T-022, T-023, T-024): las propuestas del grupo en tiempo real con su estado,
- * botones para votar, la entrada a "Por votar" y filtros combinables con orden (en la URL).
+ * Wishlist (T-020, T-022, T-023, T-024, T-026): las propuestas del grupo en tiempo real con su estado,
+ * botones para votar, la entrada a "Por votar", filtros combinables con orden (en la URL) y, para el
+ * organizador, cargar o quitar el itinerario de ejemplo.
  */
 export function WishlistPage() {
   const { gid = '' } = useParams();
@@ -30,6 +33,8 @@ export function WishlistPage() {
   const majority = group.status === 'ready' ? (group.group?.settings.majority ?? null) : null;
   const rates = useEffectiveRates(group.status === 'ready' ? group.group?.trip.planningRate : null);
   const { filters, sort } = readWishlistParams(params);
+  const isOwner = group.status === 'ready' && !!group.group?.ownerIds.includes(user.uid);
+  const hasSeeds = state.status === 'ready' && state.proposals.some((p) => p.source === 'seed');
 
   return (
     <>
@@ -39,6 +44,10 @@ export function WishlistPage() {
         <p role="alert" className="text-sm font-bold text-danger">
           No pudimos cargar las propuestas. Revisa la conexión y vuelve a intentarlo.
         </p>
+      )}
+      {/* Mientras se ofrece cargarlo, arriba; ya cargado, al final para no tapar la lista. */}
+      {state.status === 'ready' && isOwner && !hasSeeds && (
+        <SeedExampleCard groupId={gid} uid={user.uid} proposals={state.proposals} />
       )}
       {state.status === 'ready' && state.proposals.length === 0 && (
         <EmptyState
@@ -73,6 +82,13 @@ export function WishlistPage() {
             uid={user.uid}
             onClear={() => setParams(writeWishlistParams(NO_FILTERS, sort), { replace: true })}
           />
+          {isOwner && hasSeeds && (
+            <div className="mt-3">
+              <SeedExampleCard groupId={gid} uid={user.uid} proposals={state.proposals} />
+            </div>
+          )}
+          {/* Espacio para que el botón flotante no tape lo último. */}
+          <div aria-hidden="true" className="h-24" />
         </>
       )}
     </>
@@ -115,7 +131,7 @@ function List({
       <p role="status" className="mb-3 text-sm text-muted">
         {total === 1 ? '1 propuesta' : `${count} propuestas`}
       </p>
-      <ul aria-label="Propuestas" className="flex flex-col gap-2 pb-24">
+      <ul aria-label="Propuestas" className="flex flex-col gap-2">
         {items.map(({ proposal, status }) => (
           <ProposalItem
             key={proposal.id}
@@ -173,6 +189,7 @@ function ProposalItem({
       <p className="text-sm text-muted">
         {PROPOSAL_CATEGORY_LABEL[proposal.category]} · {cityLabel(proposal.cityId)}
       </p>
+      <SeedTag proposal={proposal} />
       {proposal.costJpy !== null && (
         // PLAN-05.3: yenes y, debajo, el equivalente en pesos.
         <p className="flex flex-col text-sm">

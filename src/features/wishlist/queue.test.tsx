@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DataError } from '@data/index';
 import { createFakeProposals, createFakeRates, proposal, RATES } from '../../test/fakeProposals';
 import { axeViolations, renderAt } from '../../test/render';
-import { VOTE_FAILED_MESSAGE } from './voteMessages';
+import { VOTE_FAILED_MESSAGE } from './messages';
 
 /** T-023 · PLAN-03.4: "Por votar", una tarjeta por pantalla. Ana y Beto son el grupo (fakeGroups). */
 

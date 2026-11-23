@@ -59,6 +59,36 @@ export function createFakeProposals(initial: Proposal[] = []) {
       emit();
       return Promise.resolve({ value: { id }, committed: Promise.resolve() });
     }),
+    loadSeed: vi.fn<ProposalRepository['loadSeed']>((_groupId, uid, items) => {
+      let created = 0;
+      for (const item of items) {
+        const id = `seed-${item.id}`;
+        if (store.some((p) => p.id === id)) continue;
+        store.push(
+          proposal({
+            id,
+            title: item.title,
+            cityId: item.cityId,
+            authorId: uid,
+            votes: {},
+            source: 'seed',
+            suggestedDay: item.day,
+          }),
+        );
+        created += 1;
+      }
+      emit();
+      return Promise.resolve({ value: { created, restored: 0 }, committed: Promise.resolve() });
+    }),
+    removeSeed: vi.fn<ProposalRepository['removeSeed']>(() => {
+      const before = store.length;
+      store.splice(0, store.length, ...store.filter((p) => p.source !== 'seed'));
+      emit();
+      return Promise.resolve({
+        value: { removed: before - store.length },
+        committed: Promise.resolve(),
+      });
+    }),
     vote: vi.fn<ProposalRepository['vote']>((_groupId, proposalId, uid, vote) => {
       const i = store.findIndex((p) => p.id === proposalId);
       if (i >= 0) store[i] = { ...store[i]!, votes: { ...store[i]!.votes, [uid]: vote } };

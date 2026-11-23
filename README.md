@@ -82,6 +82,7 @@ Detalle en `specs/design.md`.
 | T-022 Votar                                   | ✅ (falta probar en teléfono real)                  |
 | T-023 Vista "Por votar"                       | ✅ (falta probar en teléfono real)                  |
 | T-024 Lista de la wishlist (filtros y orden)  | ✅ (falta USD desde Perfil y teléfono real)         |
+| T-026 Itinerario de ejemplo (botón)           | ✅ (falta probar en teléfono real)                  |
 | T-029 Decisiones: modelo y reglas             | ✅                                                  |
 | T-031 Cierre y empate de decisiones           | ⚙️ Datos y reglas listos; falta la pestaña          |
 | T-025 Feed de aprobaciones y decisiones       | ⚙️ Datos y reglas listos; falta el hook de la UI    |

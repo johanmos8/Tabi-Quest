@@ -11,8 +11,9 @@ import { PROPOSAL_CATEGORY_LABEL } from '@domain/proposalDraft';
 import { VOTE_OPTIONS, votingQueue, type Vote } from '@domain/proposals';
 import { Card, EmptyState, Hanko, PageHeader, useToast } from '@ui/components';
 import { cn, TOUCH_TARGET } from '@ui/cn';
+import { SeedTag } from './SeedTag';
 import { useEffectiveRates, useProposals } from './useWishlistData';
-import { VOTE_FAILED_MESSAGE } from './voteMessages';
+import { VOTE_FAILED_MESSAGE } from './messages';
 
 /** Distancia mínima del gesto para que cuente como voto (px). */
 const SWIPE_PX = 80;
@@ -152,6 +153,7 @@ function QueueCard({
         <h2 id="propuesta-actual" className="font-display text-2xl font-bold">
           {proposal.title}
         </h2>
+        <SeedTag proposal={proposal} />
         {proposal.costJpy !== null && (
           <p>
             <strong>{formatJpy(proposal.costJpy)}</strong>
