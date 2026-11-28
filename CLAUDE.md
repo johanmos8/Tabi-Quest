@@ -102,7 +102,7 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-015 (reglas de unirse y `GroupRepository.join`; la pantalla, más abajo) y T-022 (parcial:
   `ProposalRepository.vote`; faltan los botones). En los tests negativos de reglas, cambiar UNA sola cosa
   respecto del caso válido: dos tests "pasaban" porque los rechazaba otra regla (lo destapó la mutación).
-- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login`, `t-013-onboarding`, `t-014-crear-grupo`, `t-015-unirse`, `t-016-invitacion`, `t-020-wishlist`, `t-022-votar`, `t-023-por-votar`, `t-024-filtros`, `t-026-boton-ejemplo` y `t-025-asentar`
+- Ramas locales sin subir: `t-014-t-019-grupos-propuestas`, `t-015-t-022-unirse-votar`, `t-029-decisiones`, `t-031-cierre-empate`, `t-025-feed`, `t-026-itinerario-ejemplo`, `t-012-login`, `t-013-onboarding`, `t-014-crear-grupo`, `t-015-unirse`, `t-016-invitacion`, `t-020-wishlist`, `t-022-votar`, `t-023-por-votar`, `t-024-filtros`, `t-026-boton-ejemplo`, `t-025-asentar`, `t-004-despliegue` y `t-027-tiempo-real`
   (encadenadas sobre `chore/fundaciones-m1a`, que sí está en GitHub sin PR).
 - T-029 decisiones (`src/domain/decisions.ts`, `DecisionRepository`, reglas): opciones como mapa `o1…o10`;
   voto solo antes de `closesAt` (hora del servidor). T-031 (parcial): cierre anticipado y desempate del
@@ -147,4 +147,6 @@ El proyecto usa **pnpm** (CI corre `pnpm install --frozen-lockfile`). No uses np
 - T-025 pantalla: `useSettleResults` asienta con `pendingSettlements` (lista completa = `memberCount`, y ≥ 2
   miembros); "Opciones del organizador" (override); "Lo último del grupo" en Inicio (`src/features/feed`).
   Con esto M1a "wishlist votable" está completa en código. Sigue: T-030/T-031 (decisiones, M1b).
+- T-027 E2E de tiempo real (`tests/e2e/realtime.spec.ts`): Chromium ↔ WebKit en ≤ 3 s. Con esto todo el código de
+  M1a está hecho; T-028 (release) espera Firebase (T-001) y los teléfonos reales.
 - Meta M1a "wishlist votable": 20-dic-2026.
