@@ -134,6 +134,8 @@ gantt
 
 ### 2.3 Wishlist y votación
 
+> ⚠️ **Error conocido (T-014/T-016, hallado en T-030):** recargar justo después de crear el grupo, antes de que llegue al servidor, hace que las reglas nieguen la lectura; el listener muere y la pantalla queda en "No eres parte de este grupo" hasta volver a recargar. Confirmado en Chromium con una sonda; hace fallar a veces `invite.spec.ts`.
+
 - [ ] **T-017** Dominio: moneda y formato · ⏱ 2 · 📎 NFR-09, PRES-05 · ⛓ T-002
   ✅ `toJpy(amount, currency, rates)`, `fromJpy()`, `formatJpy` (¥1.500), `formatCop` (COP 52.300), `formatUsd` (2 decimales); prioridad de la tasa manual. 🧪 Unit con casos límite: redondeo, 0 y montos grandes.
 
@@ -178,7 +180,7 @@ gantt
   ✅ `Decision` con opciones, simple/múltiple, `closesAt`; regla `request.time < closesAt`; solo tu clave en `votes`. 🧪 Reglas: voto tardío rechazado; voto ajeno rechazado. Unit `deriveDecisionResult()` con empate. **Avance:** hecho. Dominio (`src/domain/decisions.ts`), `DecisionRepository` y reglas, con integración del voto tardío sin red.
 
 - [ ] **T-030** UI de decisiones · ⏱ 4 · 📎 PLAN-08.1, PLAN-08.2 · ⛓ T-029
-  ✅ Crear (2–10 opciones), votar, conteo en vivo y "faltan por votar". 🧪 Componentes; e2e de crear y votar.
+  ✅ Crear (2–10 opciones), votar, conteo en vivo y "faltan por votar". 🧪 Componentes; e2e de crear y votar. **Avance:** hecho contra el emulador (`src/features/decisions`): formulario en `/g/:gid/decisions/new`, voto simple y múltiple, conteo en vivo, quién falta y cierre visible al llegar la hora. Las cerradas se ven en solo lectura (la pestaña "Decidido" es T-031). E2E `tests/e2e/decisions.spec.ts`. Falta probarlo en un teléfono real.
 
 - [ ] **T-031** Cierre, empate y pestaña "Decidido" · ⏱ 3 · 📎 PLAN-08.3–08.6 · ⛓ T-030
   ✅ Cierre derivado por fecha; empate marcado "decide el organizador"; cierre anticipado si votaron todos; evento `feed/closed_{did}`; historial. 🧪 Unit con reloj simulado; toast en la UI cuando el voto llega tarde. **Avance:** reglas de cierre anticipado y desempate, `closeEarly`/`resolveTie` en el repositorio y `buildDecisionBoard` (abiertas, por resolver, "Decidido") con tests de reloj simulado. El evento `feed/closed_{did}` pasa a T-025 (un solo diseño de feed); faltan la pestaña y el toast de voto tardío.

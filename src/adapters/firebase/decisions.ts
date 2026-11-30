@@ -13,7 +13,13 @@ import { normalizeDecisionDraft } from '@domain/decisions';
 import { feedEventId } from '@domain/feed';
 import { DataError } from '@data/subscription';
 import { parseDecision, type DecisionRepository } from '@data/decisions';
-import { ESTIMATE, idempotentCommit, subscribeQuery, writeResult } from './subscribe';
+import {
+  ESTIMATE,
+  idempotentCommit,
+  localWriteApplied,
+  subscribeQuery,
+  writeResult,
+} from './subscribe';
 
 /** `DecisionRepository` sobre Firestore (T-029, T-031, T-025). Límites repetidos en firestore.rules. */
 export function createFirestoreDecisions(db: Firestore): DecisionRepository {
@@ -46,7 +52,9 @@ export function createFirestoreDecisions(db: Firestore): DecisionRepository {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      return writeResult({ id: ref.id }, write);
+      const created = writeResult({ id: ref.id }, write);
+      await localWriteApplied(ref);
+      return created;
     },
 
     async vote(groupId, decisionId, uid, optionIds) {

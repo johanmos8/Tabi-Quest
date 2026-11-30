@@ -1,16 +1,11 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { LoginPage, RequireSession } from '@features/auth';
+import { DecisionsPage, NewDecisionPage } from '@features/decisions';
 import { JoinRoute, NewGroupPage } from '@features/groups';
 import { OnboardingPage, RequireProfile } from '@features/profile';
 import { AppShell } from '@features/shell/AppShell';
 import { NewProposalPage, VoteQueuePage, WishlistPage } from '@features/wishlist';
-import {
-  DecisionsPage,
-  HomePage,
-  ItineraryPage,
-  MorePage,
-  NotFoundPage,
-} from '@features/shell/pages';
+import { HomePage, ItineraryPage, MorePage, NotFoundPage } from '@features/shell/pages';
 import { Welcome } from './Welcome';
 
 /**
@@ -58,6 +53,7 @@ export const routes: RouteObject[] = [
       { path: 'wishlist/vote', element: <VoteQueuePage /> },
       { path: 'itinerary', element: <ItineraryPage /> },
       { path: 'decisions', element: <DecisionsPage /> },
+      { path: 'decisions/new', element: <NewDecisionPage /> },
       { path: 'more', element: <MorePage /> },
     ],
   },

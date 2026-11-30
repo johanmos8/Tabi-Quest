@@ -8,7 +8,7 @@ import { InstallGuide } from '@features/install/InstallGuide';
 
 /**
  * Pantallas provisionales de la Etapa 1 (T-010). Cada una se reemplaza en su tarea:
- * Inicio (T-033), Wishlist (T-023/T-024), Itinerario (T-043), Decisiones (T-030), Más (varias).
+ * Inicio (T-033), Itinerario (T-043), Más (varias).
  */
 export function HomePage() {
   const { gid = '' } = useParams();
@@ -36,19 +36,6 @@ export function ItineraryPage() {
         illustration={<Hanko char="日" size="lg" tone="muted" />}
         title="Arma los días del viaje"
         description="Cuando el grupo apruebe propuestas, las podrán ubicar día por día."
-      />
-    </>
-  );
-}
-
-export function DecisionsPage() {
-  return (
-    <>
-      <PageHeader title="Decisiones" />
-      <EmptyState
-        illustration={<Hanko char="決" size="lg" tone="muted" />}
-        title="Decidan lo importante"
-        description="Ciudades, fechas y presupuesto se votan aquí, cada pregunta con su fecha de cierre."
       />
     </>
   );

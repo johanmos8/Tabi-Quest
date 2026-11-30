@@ -6,6 +6,7 @@ import type { AppContainer } from '@app/container';
 import { routes } from '@app/routes';
 import type {
   AuthRepository,
+  DecisionRepository,
   FeedRepository,
   GroupRepository,
   ProfileRepository,
@@ -15,6 +16,7 @@ import type {
 import { SessionProvider } from '@features/auth';
 import { ToastProvider } from '@ui/components';
 import { createFakeAuth } from './fakeAuth';
+import { createFakeDecisions } from './fakeDecisions';
 import { createFakeFeed } from './fakeFeed';
 import { createFakeGroups } from './fakeGroups';
 import { createFakeProfiles } from './fakeProfiles';
@@ -33,6 +35,8 @@ export interface RenderOptions {
   rates?: RatesRepository;
   /** Feed falso; por defecto, vacío. */
   feed?: FeedRepository;
+  /** Decisiones falsas; por defecto, ninguna. */
+  decisions?: Partial<DecisionRepository>;
   onSignedOut?: () => void;
 }
 
@@ -47,6 +51,7 @@ export function renderAt(path: string, options: RenderOptions = {}) {
     groups: { ...createFakeGroups().groups, ...options.groups },
     proposals: { ...createFakeProposals().proposals, ...options.proposals },
     rates: options.rates ?? createFakeRates().rates,
+    decisions: { ...createFakeDecisions().decisions, ...options.decisions },
     feed: options.feed ?? createFakeFeed().feed,
   } as unknown as AppContainer;
   const router = createMemoryRouter(routes, { initialEntries: [path] });
