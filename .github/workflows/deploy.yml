@@ -1,0 +1,58 @@
+# T-004: despliegue a Firebase Hosting (ADR-005).
+# - Cada PR: canal de preview que expira en 7 días + comentario con la URL.
+# - main: producción (*.web.app).
+# Requiere (ver docs/setup.md, paso 5):
+#   secret   FIREBASE_SERVICE_ACCOUNT_TABI_QUEST → JSON de la cuenta de servicio (lo crea el CLI)
+#   variable FIREBASE_PROJECT_ID                 → id del proyecto Firebase
+#   variables FIREBASE_API_KEY y FIREBASE_APP_ID → config web (no son secretos: van en el JS del cliente)
+name: Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  hosting:
+    # Sin secretos (p. ej. PRs desde forks) no se intenta desplegar.
+    if: ${{ vars.FIREBASE_PROJECT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          # ADR-003: authDomain = dominio de Hosting (Safari bloquea el almacenamiento de terceros).
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_PROJECT_ID }}.web.app
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+
+      - name: Preview del PR
+        if: github.event_name == 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABI_QUEST }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          expires: 7d
+
+      - name: Producción
+        if: github.event_name == 'push'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABI_QUEST }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live

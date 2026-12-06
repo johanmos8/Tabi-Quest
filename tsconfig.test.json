@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "types": ["vite/client", "vite-plugin-pwa/react", "node"]
+  },
+  "include": [
+    "src/env.d.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/test",
+    "tests/lint",
+    "tests/rules",
+    "tests/integration"
+  ],
+  "exclude": []
+}

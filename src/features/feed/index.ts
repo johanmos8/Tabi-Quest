@@ -1,0 +1,1 @@
+export { GroupFeed } from './GroupFeed';

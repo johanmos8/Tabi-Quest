@@ -1,0 +1,452 @@
+{
+  "version": 1,
+  "notice": "Itinerario de ejemplo del Anexo A (requirements.md). Es un punto de partida para votar, no una recomendación cerrada. Los costos son aproximados por persona en yenes y deben verificarse antes de reservar.",
+  "items": [
+    {
+      "id": "d01-tarjeta-ic",
+      "day": 1,
+      "cityId": "tokyo",
+      "category": "other",
+      "title": "Comprar la tarjeta IC (Suica o PASMO)",
+      "costJpy": 2000,
+      "note": "Sirve para trenes, buses y konbinis."
+    },
+    {
+      "id": "d01-primera-konbini",
+      "day": 1,
+      "cityId": "tokyo",
+      "category": "food",
+      "title": "Paseo suave y primera cena de konbini",
+      "costJpy": 1000,
+      "note": "Día de llegada y jet lag."
+    },
+
+    {
+      "id": "d02-sensoji",
+      "day": 2,
+      "cityId": "tokyo",
+      "category": "temple",
+      "title": "Senso-ji y la calle Nakamise",
+      "costJpy": 0,
+      "note": null
+    },
+    {
+      "id": "d02-skytree",
+      "day": 2,
+      "cityId": "tokyo",
+      "category": "place",
+      "title": "Tokyo Skytree",
+      "costJpy": 3100,
+      "note": null
+    },
+    {
+      "id": "d02-ueno",
+      "day": 2,
+      "cityId": "tokyo",
+      "category": "nature",
+      "title": "Parque de Ueno",
+      "costJpy": 0,
+      "note": null
+    },
+    {
+      "id": "d02-ameyoko",
+      "day": 2,
+      "cityId": "tokyo",
+      "category": "food",
+      "title": "Comer en Ameyoko",
+      "costJpy": 1500,
+      "note": null
+    },
+
+    {
+      "id": "d03-meiji",
+      "day": 3,
+      "cityId": "tokyo",
+      "category": "temple",
+      "title": "Santuario Meiji",
+      "costJpy": 0,
+      "note": null
+    },
+    {
+      "id": "d03-takeshita",
+      "day": 3,
+      "cityId": "tokyo",
+      "category": "shopping",
+      "title": "Harajuku y la calle Takeshita",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d03-cruce-shibuya",
+      "day": 3,
+      "cityId": "tokyo",
+      "category": "place",
+      "title": "Cruce de Shibuya",
+      "costJpy": 0,
+      "note": null
+    },
+    {
+      "id": "d03-shibuya-sky",
+      "day": 3,
+      "cityId": "tokyo",
+      "category": "place",
+      "title": "Mirador Shibuya Sky",
+      "costJpy": 2500,
+      "note": "Conviene reservar el horario del atardecer."
+    },
+    {
+      "id": "d03-omoide-yokocho",
+      "day": 3,
+      "cityId": "tokyo",
+      "category": "food",
+      "title": "Cena en Omoide Yokocho",
+      "costJpy": 3000,
+      "note": null
+    },
+    {
+      "id": "d03-golden-gai",
+      "day": 3,
+      "cityId": "tokyo",
+      "category": "nightlife",
+      "title": "Golden Gai de noche",
+      "costJpy": 3000,
+      "note": null
+    },
+
+    {
+      "id": "d04-akihabara",
+      "day": 4,
+      "cityId": "tokyo",
+      "category": "anime",
+      "title": "Ruta otaku por Akihabara",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d04-sunshine-city",
+      "day": 4,
+      "cityId": "tokyo",
+      "category": "shopping",
+      "title": "Sunshine City en Ikebukuro",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d04-otome-road",
+      "day": 4,
+      "cityId": "tokyo",
+      "category": "anime",
+      "title": "Otome Road",
+      "costJpy": null,
+      "note": null
+    },
+
+    {
+      "id": "d05-museo-ghibli",
+      "day": 5,
+      "cityId": "tokyo",
+      "category": "anime",
+      "title": "Museo Ghibli en Mitaka",
+      "costJpy": 1000,
+      "note": "Solo con entrada reservada de antemano."
+    },
+    {
+      "id": "d05-kichijoji",
+      "day": 5,
+      "cityId": "tokyo",
+      "category": "place",
+      "title": "Paseo por Kichijoji",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d05-teamlab",
+      "day": 5,
+      "cityId": "tokyo",
+      "category": "experience",
+      "title": "teamLab de noche",
+      "costJpy": 3800,
+      "note": "Con reserva."
+    },
+
+    {
+      "id": "d06-kamakura-buda",
+      "day": 6,
+      "cityId": "tokyo",
+      "category": "temple",
+      "title": "Gran Buda de Kamakura",
+      "costJpy": 300,
+      "note": "Excursión de un día; alternativa a Nikko."
+    },
+    {
+      "id": "d06-hase-dera",
+      "day": 6,
+      "cityId": "tokyo",
+      "category": "temple",
+      "title": "Templo Hase-dera",
+      "costJpy": 400,
+      "note": null
+    },
+    {
+      "id": "d06-nikko",
+      "day": 6,
+      "cityId": "tokyo",
+      "category": "temple",
+      "title": "Excursión a Nikko",
+      "costJpy": null,
+      "note": "Alternativa a Kamakura para el mismo día."
+    },
+    {
+      "id": "d06-nakano-broadway",
+      "day": 6,
+      "cityId": "tokyo",
+      "category": "anime",
+      "title": "Nakano Broadway",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d06-izakaya",
+      "day": 6,
+      "cityId": "tokyo",
+      "category": "food",
+      "title": "Noche de izakaya",
+      "costJpy": 4000,
+      "note": null
+    },
+
+    {
+      "id": "d07-teleferico-hakone",
+      "day": 7,
+      "cityId": "hakone",
+      "category": "nature",
+      "title": "Teleférico de Hakone",
+      "costJpy": 2000,
+      "note": null
+    },
+    {
+      "id": "d07-lago-ashi",
+      "day": 7,
+      "cityId": "hakone",
+      "category": "nature",
+      "title": "Barco en el lago Ashi",
+      "costJpy": 1200,
+      "note": "Con buen clima se ve el Fuji."
+    },
+    {
+      "id": "d07-ryokan-onsen",
+      "day": 7,
+      "cityId": "hakone",
+      "category": "lodging",
+      "title": "Noche en ryokan con onsen",
+      "costJpy": 25000,
+      "note": "Precio por persona con cena y desayuno, aproximado."
+    },
+
+    {
+      "id": "d08-shinkansen-kioto",
+      "day": 8,
+      "cityId": "kyoto",
+      "category": "other",
+      "title": "Shinkansen a Kioto",
+      "costJpy": 14000,
+      "note": null
+    },
+    {
+      "id": "d08-kiyomizu",
+      "day": 8,
+      "cityId": "kyoto",
+      "category": "temple",
+      "title": "Kiyomizu-dera",
+      "costJpy": 500,
+      "note": null
+    },
+    {
+      "id": "d08-sannenzaka",
+      "day": 8,
+      "cityId": "kyoto",
+      "category": "place",
+      "title": "Sannenzaka y Ninenzaka",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d08-gion",
+      "day": 8,
+      "cityId": "kyoto",
+      "category": "place",
+      "title": "Gion de noche",
+      "costJpy": null,
+      "note": null
+    },
+
+    {
+      "id": "d09-fushimi-inari",
+      "day": 9,
+      "cityId": "kyoto",
+      "category": "temple",
+      "title": "Fushimi Inari temprano",
+      "costJpy": 0,
+      "note": "Antes de las 7 a. m. para evitar multitudes."
+    },
+    {
+      "id": "d09-nishiki",
+      "day": 9,
+      "cityId": "kyoto",
+      "category": "food",
+      "title": "Mercado Nishiki",
+      "costJpy": 2500,
+      "note": "Llevar efectivo."
+    },
+    {
+      "id": "d09-pontocho",
+      "day": 9,
+      "cityId": "kyoto",
+      "category": "food",
+      "title": "Cena en Pontocho",
+      "costJpy": 4000,
+      "note": null
+    },
+
+    {
+      "id": "d10-bambu-arashiyama",
+      "day": 10,
+      "cityId": "kyoto",
+      "category": "nature",
+      "title": "Bosque de bambú de Arashiyama",
+      "costJpy": 0,
+      "note": null
+    },
+    {
+      "id": "d10-tenryuji",
+      "day": 10,
+      "cityId": "kyoto",
+      "category": "temple",
+      "title": "Tenryu-ji",
+      "costJpy": 500,
+      "note": null
+    },
+    {
+      "id": "d10-kinkakuji",
+      "day": 10,
+      "cityId": "kyoto",
+      "category": "temple",
+      "title": "Kinkaku-ji, el Pabellón Dorado",
+      "costJpy": 500,
+      "note": null
+    },
+
+    {
+      "id": "d11-todaiji",
+      "day": 11,
+      "cityId": "nara",
+      "category": "temple",
+      "title": "Todai-ji",
+      "costJpy": 800,
+      "note": null
+    },
+    {
+      "id": "d11-ciervos-nara",
+      "day": 11,
+      "cityId": "nara",
+      "category": "nature",
+      "title": "Parque de los ciervos de Nara",
+      "costJpy": 200,
+      "note": "Galletas para los ciervos."
+    },
+
+    {
+      "id": "d12-castillo-osaka",
+      "day": 12,
+      "cityId": "osaka",
+      "category": "place",
+      "title": "Castillo de Osaka",
+      "costJpy": 600,
+      "note": null
+    },
+    {
+      "id": "d12-shinsekai",
+      "day": 12,
+      "cityId": "osaka",
+      "category": "food",
+      "title": "Shinsekai y kushikatsu",
+      "costJpy": 2000,
+      "note": null
+    },
+    {
+      "id": "d12-dotonbori",
+      "day": 12,
+      "cityId": "osaka",
+      "category": "food",
+      "title": "Takoyaki y okonomiyaki en Dotonbori",
+      "costJpy": 2500,
+      "note": null
+    },
+
+    {
+      "id": "d13-shinkansen-hiroshima",
+      "day": 13,
+      "cityId": "hiroshima",
+      "category": "other",
+      "title": "Shinkansen ida y vuelta a Hiroshima",
+      "costJpy": 20000,
+      "note": null
+    },
+    {
+      "id": "d13-paz-hiroshima",
+      "day": 13,
+      "cityId": "hiroshima",
+      "category": "place",
+      "title": "Parque y Museo de la Paz",
+      "costJpy": 200,
+      "note": null
+    },
+    {
+      "id": "d13-miyajima",
+      "day": 13,
+      "cityId": "hiroshima",
+      "category": "nature",
+      "title": "Miyajima y el torii flotante",
+      "costJpy": null,
+      "note": null
+    },
+
+    {
+      "id": "d14-usj",
+      "day": 14,
+      "cityId": "osaka",
+      "category": "experience",
+      "title": "Universal Studios Japan",
+      "costJpy": 9800,
+      "note": "Alternativa a un día de compras."
+    },
+    {
+      "id": "d14-den-den-town",
+      "day": 14,
+      "cityId": "osaka",
+      "category": "anime",
+      "title": "Den Den Town",
+      "costJpy": null,
+      "note": null
+    },
+    {
+      "id": "d14-shinsaibashi",
+      "day": 14,
+      "cityId": "osaka",
+      "category": "shopping",
+      "title": "Compras en Shinsaibashi y Namba",
+      "costJpy": null,
+      "note": null
+    },
+
+    {
+      "id": "d15-ultimas-compras",
+      "day": 15,
+      "cityId": "osaka",
+      "category": "shopping",
+      "title": "Últimas compras antes de volar",
+      "costJpy": null,
+      "note": "Salida desde Kansai (KIX)."
+    }
+  ]
+}

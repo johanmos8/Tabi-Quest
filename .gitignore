@@ -1,0 +1,50 @@
+# Dependencias
+node_modules/
+# El proyecto usa solo pnpm (CLAUDE.md): un lockfile de npm o yarn nunca debe entrar al repo.
+package-lock.json
+yarn.lock
+
+# Builds y reportes
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+.eslintcache
+
+# Variables de entorno (solo se sube la plantilla)
+.env
+.env.*
+!.env.example
+*.local
+
+# Firebase: caché del CLI, logs y datos exportados del emulador
+.firebase/
+*-debug.log
+emulator-data/
+firebase-export-*/
+# Credenciales: nunca al repo
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Logs de gestores de paquetes
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editores e IDE (Android Studio / IntelliJ, VS Code)
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Claude Code: los ajustes personales no se comparten; .claude/launch.json sí
+.claude/settings.local.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini

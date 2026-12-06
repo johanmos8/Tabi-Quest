@@ -1,0 +1,98 @@
+/*
+ * Fuente de títulos autoalojada (T-009, licencia OFL): solo el subconjunto latino de Shippori Mincho
+ * (U+0000–00FF cubre el español: tildes, ñ, ¿ y ¡). Va al precache. Los glifos que no tiene (kanji de
+ * títulos y sellos) caen, glifo por glifo, a la mincho del sistema; el cuerpo usa la sans del sistema
+ * (design §7.1). Importar los subconjuntos japoneses agregaba ~130 KB gzip de @font-face al CSS (NFR-03).
+ * No agregar otro subconjunto de la misma familia: estos CSS no traen unicode-range y se pisarían.
+ */
+@import '@fontsource/shippori-mincho/latin-700.css';
+@import 'tailwindcss';
+@import './tokens.css';
+
+/*
+ * Tailwind solo conoce los tokens semánticos (design §7.1, ADR-011).
+ * Los componentes usan bg-surface, text-muted, etc.; nunca colores literales.
+ * `--color-*: initial` borra la paleta por defecto de Tailwind para que un literal no compile.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--jq-bg);
+  --color-surface: var(--jq-surface);
+  --color-surface-2: var(--jq-surface-2);
+  --color-text: var(--jq-text);
+  --color-muted: var(--jq-text-muted);
+  --color-border: var(--jq-border);
+  --color-primary: var(--jq-primary);
+  --color-on-primary: var(--jq-on-primary);
+  --color-accent: var(--jq-accent);
+  --color-accent-soft: var(--jq-accent-soft);
+  --color-on-accent-soft: var(--jq-on-accent-soft);
+  --color-success: var(--jq-success);
+  --color-warning: var(--jq-warning);
+  --color-danger: var(--jq-danger);
+  --color-focus: var(--jq-focus);
+  --color-scrim: var(--jq-scrim);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --font-sans: var(--jq-font-body);
+  --font-display: var(--jq-font-display);
+  --radius-card: var(--jq-radius-card);
+  --radius-control: var(--jq-radius-control);
+}
+
+html {
+  background: var(--jq-bg);
+  color: var(--jq-text);
+  font-family: var(--jq-font-body);
+  font-size: 100%; /* respeta el tamaño de letra del sistema (NFR-08) */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--jq-bg);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Objetivo táctil mínimo de 48 px (NFR-08) */
+button,
+[role='button'],
+[role='combobox'],
+a.touch {
+  min-height: var(--jq-control-h);
+  min-width: var(--jq-control-h);
+}
+
+:focus-visible {
+  outline: 3px solid var(--jq-focus);
+  outline-offset: 2px;
+}
+
+@keyframes jq-sheet-in {
+  from {
+    transform: translateY(calc(2.5rem * var(--jq-motion-scale)));
+    opacity: 0.4;
+  }
+}
+
+@keyframes jq-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
